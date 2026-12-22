@@ -78,29 +78,29 @@ if(ws.rowCount>2)ws.spliceRows(3,ws.rowCount-2);
 const brand=$('brand').value.trim()||cat.brand||'';
 const genderWarnings=new Set();const titlePreviewRows=[];
 function buildSeoTitle(productName,brandName,genderValue,categoryName,mode){
- const clean=x=>String(x??'').replace(/\\s+/g,' ').replace(/[|•]+/g,' ').replace(/\\s+/g,' ').trim();
+ const clean=x=>String(x??'').replace(/\s+/g,' ').replace(/[|•]+/g,' ').replace(/\s+/g,' ').trim();
  let name=clean(productName);if(!name)return '';
  const brand=clean(brandName);
  if(brand&&name.toLocaleLowerCase('tr').startsWith(brand.toLocaleLowerCase('tr')+' '))name=name.slice(brand.length).trim();
- name=name.replace(/\\s+([,.;:])/g,'$1').replace(/([,.;:]){2,}/g,'$1').trim();
+ name=name.replace(/\s+([,.;:])/g,'$1').replace(/([,.;:]){2,}/g,'$1').trim();
  const seen=new Set();
  name=name.split(' ').filter(word=>{const key=word.toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü]/g,'');if(!key||seen.has(key))return false;seen.add(key);return true;}).join(' ');
  if(mode==='advanced'){
-  name=name.replace(/^(erkek|kadın\\s*\\/\\s*kız|kadın|kız|unisex)\\s+/i,'').trim();
+  name=name.replace(/^(erkek|kadın\s*\/\s*kız|kadın|kız|unisex)\s+/i,'').trim();
   const gender=normalizeGender(genderValue),cat=clean(categoryName),catWords=cat.split(' ').filter(Boolean);
   const catUseful=cat&&cat.length<=35&&!/^(genel|diger|diğer|urun|ürün)$/i.test(cat);
   const lower=name.toLocaleLowerCase('tr');
-  const catPresent=catWords.some(w=>w.length>3&&lower.includes(w.toLocaleLowerCase('tr')));
+  const catPresent=catWords.some(w=>w.length>3&&lower.includes(w.toLocaleLowerCase('tr'))) || (/sneaker|ayakkabı/i.test(cat)&&/sneaker|ayakkabı|bot|çizme|terlik|sandalet/i.test(lower));
   const prefix=[];if(gender)prefix.push(gender);if(catUseful&&!catPresent)prefix.push(cat);
   name=[...prefix,name].filter(Boolean).join(' ');
  }
  const titled=name.split(' ').map(word=>{
-  if(/^[A-Z0-9-]{2,6}$/.test(word))return word;
+  if(/^[A-Z0-9-]{2,6}$/.test(word)||(/[A-Za-z].*\\d|\\d.*[A-Za-z]/.test(word)))return word;
   return word.charAt(0).toLocaleUpperCase('tr')+word.slice(1).toLocaleLowerCase('tr');
- }).join(' ').replace(/\\s+/g,' ').trim();
+ }).join(' ').replace(/\s+/g,' ').trim();
  if(titled.length<=100)return titled;
  let shortened=titled.slice(0,101);if(shortened.includes(' '))shortened=shortened.slice(0,shortened.lastIndexOf(' '));
- return shortened.replace(/[\\s,.;:-]+$/,'').trim();
+ return shortened.replace(/[\s,.;:-]+$/,'').trim();
 }
 function buildSeoDescription(productName,brandName,colorName,genderName,categoryName){
  const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
@@ -176,7 +176,7 @@ if(unmatchedAttributes.length)warnings.push('Kaynak Excel’de karşılığı bu
 if(originMissing)warnings.push('Menşei bilgisi bazı ürünlerde kaynak Excel’de boş veya bulunamadı.');
 if(missing.length)warnings.push('Bulunamayan model kodları: '+missing.join(', '));
 if(genderWarnings.size)warnings.push('Trendyol’un izin verdiği üç cinsiyet değerine eşleştirilemeyen kaynak değerler boş bırakıldı: '+Array.from(genderWarnings).join(', '));
-out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\\n'+(warnings.length?'\\nKONTROL UYARILARI:\\n• '+warnings.join('\\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\\n\\nDosya indirildi.\\nBaşlık önizlemesinde ilk 30 ürün gösteriliyor.';
+out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi.\nBaşlık önizlemesinde ilk 30 ürün gösteriliyor.';
 const preview=$('titlePreview');preview.className='preview';preview.innerHTML='<h3>Ürün adı karşılaştırması (ilk 30 ürün)</h3><table><thead><tr><th>Mevcut ürün adı</th><th>Yeni SEO ürün adı</th><th>Karakter</th></tr></thead><tbody>'+titlePreviewRows.slice(0,30).map(x=>'<tr><td>'+esc(x.old)+'</td><td class="preview-title">'+esc(x.new)+'</td><td>'+x.new.length+'/100</td></tr>').join('')+'</tbody></table>'
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
 </script></body></html>
