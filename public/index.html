@@ -75,7 +75,7 @@ const c=(name)=>col[norm(name)];
 const first=ws.getRow(2);const baseStyle=[];for(let j=1;j<=ws.columnCount;j++){const cell=first.getCell(j);baseStyle[j]={style:JSON.parse(JSON.stringify(cell.style||{})),numFmt:cell.numFmt};}
 if(ws.rowCount>2)ws.spliceRows(3,ws.rowCount-2);
 const brand=$('brand').value.trim()||cat.brand||'';
-matches.forEach((v,i)=>{const row=i===0?ws.getRow(2):ws.addRow([]);if(i>0){row.height=first.height;for(let j=1;j<=ws.columnCount;j++){row.getCell(j).style=baseStyle[j].style;if(baseStyle[j].numFmt)row.getCell(j).numFmt=baseStyle[j].numFmt;}}
+matches.forEach((v,i)=>{const row=ws.getRow(i+2);if(i>0){row.height=first.height;for(let j=1;j<=ws.columnCount;j++){row.getCell(j).style=baseStyle[j].style;if(baseStyle[j].numFmt)row.getCell(j).numFmt=baseStyle[j].numFmt;}}
 const set=(header,value)=>{const j=c(header);if(j&&value!==undefined&&value!==null&&value!=='')row.getCell(j).value=value;};
 set('Barkod',String(v[ix.barcode]??''));
 set('Model Kodu',String(v[ix.model]??''));
@@ -96,6 +96,6 @@ set('Menşei',String(v[ix.origin]??''));
 for(let k=0;k<8;k++){const val=v[10+k];if(val&&String(val).trim())set('Görsel '+(k+1),String(val).trim());}
 });
 const buffer=await tplWb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Trendyol_Urun_Yukleme.xlsx';a.click();URL.revokeObjectURL(url);
-const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bulunamayan model kodları: '+missing.join(', '):'Girilen tüm model kodları bulundu.')+'\nDosya indirildi.';
+const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bulunamayan model kodları: '+missing.join(', '):'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\nDosya indirildi.';
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
 </script></body></html>
