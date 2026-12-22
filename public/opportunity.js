@@ -30,7 +30,7 @@ function parseText(raw){
   const price=firstMatch(block,patterns.prices);
   const adds=firstMatch(block,patterns.adds),views=firstMatch(block,patterns.views),comments=firstMatch(block,patterns.comments),sellers=firstMatch(block,patterns.sellers);
   const lines=block.split(/\n/).map(clean).filter(Boolean);
-  const title=lines.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(l)&&l.length>10&&l.length<180&&!/trendyol|anasayfa|kategori|filtrele|sırala|sepete ekle|favori|yorum|değerlendirme|satıcı|tl\b/i.test(l)&&!codeRx.test(l))||lines.find(l=>l.length>10&&l.length<180)||'Ürün adı bulunamadı';
+  const title=lines.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(l)&&l.length>10&&l.length<180&&!/trendyol|anasayfa|kategori|filtrele|sırala|sepete ekle|favori|yorum|değerlendirme|satıcı|tl\b/i.test(l)&&!new RegExp(codeRx.source,'i').test(l))||lines.find(l=>l.length>10&&l.length<180)||'Ürün adı bulunamadı';
   if(!price&&!adds&&!views&&!comments&&!codes.length)continue;
   const fullCode=codes[0]||'',colorCode=codes.length>1?codes[1]:(fullCode.match(/[-_]([A-Z0-9]{3,})$/i)||[])[1]||'';
   const name=clean(title);
