@@ -49,14 +49,16 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 #opportunityPanel input{padding:8px;font-size:13px}
 #opportunityPanel .op-main-table table{width:100%;min-width:0;table-layout:fixed;font-size:11px}
 #opportunityPanel .op-main-table th,#opportunityPanel .op-main-table td{padding:7px 6px;overflow-wrap:anywhere;word-break:break-word}
-#opportunityPanel .op-main-table th:nth-child(1){width:18%}
-#opportunityPanel .op-main-table th:nth-child(2){width:13%}
-#opportunityPanel .op-main-table th:nth-child(3){width:8%}
-#opportunityPanel .op-main-table th:nth-child(4){width:8%}
-#opportunityPanel .op-main-table th:nth-child(5){width:7%}
-#opportunityPanel .op-main-table th:nth-child(6){width:12%}
-#opportunityPanel .op-main-table th:nth-child(7){width:16%}
-#opportunityPanel .op-main-table th:nth-child(8){width:18%}
+#opportunityPanel .op-main-table th:nth-child(1){width:16%}
+#opportunityPanel .op-main-table th:nth-child(2){width:12%}
+#opportunityPanel .op-main-table th:nth-child(3){width:7%}
+#opportunityPanel .op-main-table th:nth-child(4){width:9%}
+#opportunityPanel .op-main-table th:nth-child(5){width:6%}
+#opportunityPanel .op-main-table th:nth-child(6){width:7%}
+#opportunityPanel .op-main-table th:nth-child(7){width:13%}
+#opportunityPanel .op-main-table th:nth-child(8){width:14%}
+#opportunityPanel .op-main-table th:nth-child(9){width:16%}
+#opportunityPanel .op-sort-btn{padding:0;background:transparent;color:#273142;font-size:inherit;white-space:normal;line-height:1.25;text-align:left;border-radius:0}
 #opportunityPanel .op-main-table td small{font-size:10px;line-height:1.35}
 #opportunityPanel .op-main-table a,#opportunityPanel #opExpansion a{font-weight:650;overflow-wrap:anywhere}
 #opportunityPanel .op-kpis{margin:10px 0;gap:8px}
@@ -118,7 +120,7 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
    <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>🔥 Fırsat</span></div>
   </div>
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Popüler / Yükselen İlanlar</b><span id="opResultsMeta" class="hint"></span></div>
-  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün kodu / renk</th><th>3 gün ekleme</th><th>Yükseliş</th><th>Satıcı</th><th>Fiyat / kâr</th><th>Stok / Δ</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
+  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün kodu / renk</th><th>3 gün ekleme</th><th><button type="button" id="opViewsSort" class="op-sort-btn">24 sa. görüntülenme ↓</button></th><th>Yükseliş</th><th>Satıcı</th><th>Fiyat / kâr</th><th>Stok / Δ</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
   <h3 style="font-size:15px;margin:22px 0 8px">Yanına Açılabilecekler</h3><div id="opExpansion" class="op-table-wrap"></div>
   <p class="hint">Yükseliş = 3 günlük ekleme ÷ (yorum + 10). 🔥 = Yükseliş en az 5 ve 3 günlük ekleme en az 150. Eksik metrikler tahmin edilmez, boş gösterilir. Kâr; satış fiyatı − komisyon − kargo − birim maliyet formülüdür.</p>
  </section>
