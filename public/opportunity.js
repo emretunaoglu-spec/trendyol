@@ -136,10 +136,35 @@ async function exportXlsx(){
  ws.views=[{state:'frozen',ySplit:1}];ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF25364A'}};ws.columns.forEach(c=>c.width=24);ws.autoFilter={from:{row:1,column:1},to:{row:1,column:ws.columnCount}};
  const buf=await wb.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),el=document.createElement('a');el.href=url;el.download='Trendyol_Firsat_Bulucu.xlsx';el.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+async function fetchFromSearchUrl(){
+ const raw=($('opSearchUrl')?.value||'').trim();
+ if(!raw){setStatus('Önce Trendyol arama bağlantısını yapıştır.',true);return}
+ let page;
+ try{page=new URL(raw)}catch{setStatus('Geçerli bir bağlantı gir.',true);return}
+ if(!/(^|\.)trendyol\.com$/i.test(page.hostname)){setStatus('Yalnızca trendyol.com bağlantıları kabul edilir.',true);return}
+ const q=page.searchParams.get('q')||page.searchParams.get('query')||'';
+ if(!q){setStatus('Bağlantıda q= arama parametresi bulunamadı. Arama sonuçları sayfasının tam bağlantısını kullan.',true);return}
+ const endpoint='https://apigw.trendyol.com/discovery-sfint-search-service/api/search/v1/products/?channelId=1&pathModel=sr&q='+encodeURIComponent(q);
+ setStatus('Trendyol ürün listesi bağlantı üzerinden isteniyor…');
+ const btn=$('opFetchUrl');if(btn)btn.disabled=true;
+ try{
+  const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',headers:{'Accept':'application/json'}});
+  if(!response.ok)throw new Error('Trendyol servisi HTTP '+response.status+' yanıtı verdi.');
+  const data=await response.json();
+  const found=parseJsonPayload(JSON.stringify(data));
+  if(!found.length)throw new Error('Yanıt alındı ancak beklenen ürün alanları bulunamadı.');
+  $('opJsonText').value=JSON.stringify(data,null,2);
+  analyze();
+  setStatus(found.length+' ürün bağlantıdan alındı. Favori ve ek istatistikler için socialProofs verisi ayrıca gerekebilir.');
+ }catch(e){
+  setStatus('Otomatik erişim başarısız: '+String(e?.message||e)+' Tarayıcı CORS veya Trendyol erişim kısıtlaması olabilir. JSON içe aktarma seçeneği duruyor.',true);
+ }finally{if(btn)btn.disabled=false}
+}
 function init(){
  const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];
  tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları bul ve performanslarını karşılaştır.'}));
  $('opAnalyze').onclick=analyze;
+ $('opFetchUrl').onclick=fetchFromSearchUrl;
 
  $('opSaveSnapshot').onclick=saveSnapshot;
  $('opCopy').onclick=copyTable;
