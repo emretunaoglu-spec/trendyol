@@ -40,18 +40,18 @@ $('category').onchange=()=>{const c=categories[Number($('category').value)];if(c
 refreshCats();
 function findHeader(headers,aliases){const hs=headers.map(norm);for(const a of aliases){const i=hs.indexOf(norm(a));if(i>=0)return i}return -1}
 function clampValidationRange(ref){
- const m=ref.match(/^(\\$?[A-Z]{1,3}\\$?)(\\d+):(\\$?[A-Z]{1,3}\\$?)(\\d+)$/i);
+ const m=ref.match(/^(\$?[A-Z]{1,3}\$?)(\d+):(\$?[A-Z]{1,3}\$?)(\d+)$/i);
  if(m && Number(m[4])>5000)return m[1]+m[2]+':'+m[3]+'5000';
- const whole=ref.match(/^(\\$?[A-Z]{1,3}):(\\$?[A-Z]{1,3})$/i);
+ const whole=ref.match(/^(\$?[A-Z]{1,3}):(\$?[A-Z]{1,3})$/i);
  if(whole)return whole[1]+'1:'+whole[2]+'5000';
  return ref;
 }
 async function sanitizeExcelBuffer(buffer){
  const zip=await JSZip.loadAsync(buffer);
- const names=Object.keys(zip.files).filter(n=>/^xl\\/worksheets\\/sheet\\d+\\.xml$/.test(n));
+ const names=Object.keys(zip.files).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n));
  for(const name of names){
   let xml=await zip.file(name).async('string');
-  xml=xml.replace(/(<dataValidation\\b[^>]*\\bsqref=")([^"]+)(")/g,(_,a,refs,c)=>a+refs.split(/\\s+/).map(clampValidationRange).join(' ')+c);
+  xml=xml.replace(/(<dataValidation\b[^>]*\bsqref=")([^"]+)(")/g,(_,a,refs,c)=>a+refs.split(/\s+/).map(clampValidationRange).join(' ')+c);
   zip.file(name,xml);
  }
  return await zip.generateAsync({type:'arraybuffer'});
