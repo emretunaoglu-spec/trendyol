@@ -154,7 +154,8 @@ async function fetchFromSearchUrl(){
   const found=parseJsonPayload(JSON.stringify(data));
   if(!found.length)throw new Error('Yanıt alındı ancak beklenen ürün alanları bulunamadı.');
   $('opJsonText').value=JSON.stringify(data,null,2);
-  analyze();
+  results=enrich(found);
+  render();
   setStatus(found.length+' ürün bağlantıdan alındı. Favori ve ek istatistikler için socialProofs verisi ayrıca gerekebilir.');
  }catch(e){
   setStatus('Otomatik erişim başarısız: '+String(e?.message||e)+' Tarayıcı CORS veya Trendyol erişim kısıtlaması olabilir. JSON içe aktarma seçeneği duruyor.',true);
