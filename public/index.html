@@ -25,6 +25,7 @@
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);let sourceBuffer=null,templateBuffer=null,categories=JSON.parse(localStorage.getItem('ty_categories')||'[]');
 const norm=s=>String(s??'').toLocaleLowerCase('tr').replace(/[ıİ]/g,'i').replace(/[^a-z0-9]/g,'');
@@ -38,18 +39,35 @@ $('deleteCat').onclick=()=>{const i=Number($('category').value);if(!Number.isInt
 $('category').onchange=()=>{const c=categories[Number($('category').value)];if(c)$('brand').value=c.brand||'';};
 refreshCats();
 function findHeader(headers,aliases){const hs=headers.map(norm);for(const a of aliases){const i=hs.indexOf(norm(a));if(i>=0)return i}return -1}
+function clampValidationRange(ref){
+ const m=ref.match(/^(\\$?[A-Z]{1,3}\\$?)(\\d+):(\\$?[A-Z]{1,3}\\$?)(\\d+)$/i);
+ if(m && Number(m[4])>5000)return m[1]+m[2]+':'+m[3]+'5000';
+ const whole=ref.match(/^(\\$?[A-Z]{1,3}):(\\$?[A-Z]{1,3})$/i);
+ if(whole)return whole[1]+'1:'+whole[2]+'5000';
+ return ref;
+}
+async function sanitizeExcelBuffer(buffer){
+ const zip=await JSZip.loadAsync(buffer);
+ const names=Object.keys(zip.files).filter(n=>/^xl\\/worksheets\\/sheet\\d+\\.xml$/.test(n));
+ for(const name of names){
+  let xml=await zip.file(name).async('string');
+  xml=xml.replace(/(<dataValidation\\b[^>]*\\bsqref=")([^"]+)(")/g,(_,a,refs,c)=>a+refs.split(/\\s+/).map(clampValidationRange).join(' ')+c);
+  zip.file(name,xml);
+ }
+ return await zip.generateAsync({type:'arraybuffer'});
+}
 $('generate').onclick=async()=>{const out=$('result');out.textContent='';try{
 if(!sourceBuffer||!templateBuffer)throw Error('Önce kaynak Excel’i ve Trendyol şablonunu yükle.');
 const cat=categories[Number($('category').value)];if(!cat)throw Error('Bir kategori seç veya önce yeni kategori kaydet.');
 const wanted=$('codes').value.split(/[\n,;\t]+/).map(x=>x.trim()).filter(Boolean);if(!wanted.length)throw Error('En az bir model kodu gir.');
 out.textContent='Excel okunuyor…';
-const srcWb=new ExcelJS.Workbook();await srcWb.xlsx.load(sourceBuffer);const srcWs=srcWb.getWorksheet('Sayfa2')||srcWb.worksheets[0];if(!srcWs)throw Error('Kaynak Excel’de sayfa bulunamadı.');
+out.textContent='Excel şablonları hazırlanıyor…';const safeSourceBuffer=await sanitizeExcelBuffer(sourceBuffer);const safeTemplateBuffer=await sanitizeExcelBuffer(templateBuffer);const srcWb=new ExcelJS.Workbook();await srcWb.xlsx.load(safeSourceBuffer);const srcWs=srcWb.getWorksheet('Sayfa2')||srcWb.worksheets[0];if(!srcWs)throw Error('Kaynak Excel’de sayfa bulunamadı.');
 const sh=srcWs.getRow(1);const headers=sh.values.slice(1);const ix={name:findHeader(headers,['Ürün Adı']),price:findHeader(headers,['Satış Fiyatı']),stock:findHeader(headers,['Stok']),barcode:findHeader(headers,['Ana Barkod']),vat:findHeader(headers,['KDV']),size:findHeader(headers,['Beden']),model:findHeader(headers,['MODEL KODU']),gender:findHeader(headers,['cinsiyet']),origin:findHeader(headers,['Menşei'])};
 if(ix.model<0)ix.model=21;if(ix.name<0)ix.name=0;if(ix.price<0)ix.price=2;if(ix.stock<0)ix.stock=4;if(ix.barcode<0)ix.barcode=5;if(ix.vat<0)ix.vat=6;if(ix.size<0)ix.size=19;if(ix.gender<0)ix.gender=24;if(ix.origin<0)ix.origin=25;
 const wantedSet=new Set(wanted.map(x=>x.toLocaleLowerCase('tr'))),matches=[];const found=new Set();
 srcWs.eachRow((row,n)=>{if(n===1)return;const vals=row.values.slice(1);const code=String(vals[ix.model]??'').trim();if(code&&wantedSet.has(code.toLocaleLowerCase('tr'))){matches.push(vals);found.add(code.toLocaleLowerCase('tr'));}});
 if(!matches.length)throw Error('Girilen model kodları kaynak Excel’de bulunamadı.');
-const tplWb=new ExcelJS.Workbook();await tplWb.xlsx.load(templateBuffer);const ws=tplWb.getWorksheet('Ürünlerinizi Burada Listeleyin')||tplWb.worksheets[0];if(!ws)throw Error('Trendyol şablonunda ürün sayfası bulunamadı.');
+const tplWb=new ExcelJS.Workbook();await tplWb.xlsx.load(safeTemplateBuffer);const ws=tplWb.getWorksheet('Ürünlerinizi Burada Listeleyin')||tplWb.worksheets[0];if(!ws)throw Error('Trendyol şablonunda ürün sayfası bulunamadı.');
 const outHeaders=ws.getRow(1).values.slice(1);const col={};outHeaders.forEach((h,i)=>col[norm(h)]=i+1);
 const c=(name)=>col[norm(name)];
 const first=ws.getRow(2);const baseStyle=[];for(let j=1;j<=ws.columnCount;j++){const cell=first.getCell(j);baseStyle[j]={style:JSON.parse(JSON.stringify(cell.style||{})),numFmt:cell.numFmt};}
