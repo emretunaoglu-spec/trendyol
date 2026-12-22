@@ -49,16 +49,16 @@ function parseJsonPayload(raw){
   if(Array.isArray(node)){node.forEach(walk);return;}
   if(node.socialProofs&&typeof node.socialProofs==='object')Object.assign(social,node.socialProofs);
   if(node.data&&node.data.socialProofs&&typeof node.data.socialProofs==='object')Object.assign(social,node.data.socialProofs);
-  const id=node.id??node.productId;
+  const id=node.id??node.productId??node.contentId;
   const name=node.name??node.title;
-  if(id!==undefined&&name&&((node.price&&typeof node.price==='object')||node.url||node.image||node.ratingScore)){
+  if(id!==undefined&&name&&((node.price!==undefined&&node.price!==null)||node.url||node.productUrl||node.image||node.images||node.ratingScore)){
    const key=String(id);
    const priceObj=node.price&&typeof node.price==='object'?node.price:{};
    const price=num(priceObj.current??priceObj.discountedPrice??node.currentPrice??node.price);
    const rating=node.ratingScore?.averageRating??node.averageRating??node.rating??null;
    const comments=node.ratingScore?.commentCount??node.commentCount??node.reviewCount??0;
    const labels=[...(Array.isArray(node.labels)?node.labels:[]),...(Array.isArray(node.topLabels)?node.topLabels:[])].map(x=>typeof x==='string'?x:(x?.displayName??x?.name??x?.text??'')).filter(Boolean);
-   byId.set(key,{name:clean(name),code:'',colorCode:'',productId:key,url:node.url||node.productUrl||'',image:node.image||node.bigImage||'',price,adds:null,views:null,comments:Number(comments)||0,rating:rating===null?null:Number(rating),favorite:null,favoriteDisplay:'',labels:[...new Set(labels)],rawJson:true});
+   byId.set(key,{name:clean(name),code:'',colorCode:'',productId:key,url:node.url||node.productUrl||'',image:node.image||node.bigImage||(Array.isArray(node.images)?node.images[0]:'')||'',price,adds:null,views:null,comments:Number(comments)||0,rating:rating===null?null:Number(rating),favorite:null,favoriteDisplay:'',labels:[...new Set(labels)],rawJson:true});
   }
   Object.values(node).forEach(v=>{if(v&&typeof v==='object')walk(v)});
  }
@@ -138,25 +138,29 @@ async function exportXlsx(){
 }
 async function fetchFromSearchUrl(){
  const raw=($('opSearchUrl')?.value||'').trim();
- if(!raw){setStatus('Önce Trendyol arama bağlantısını yapıştır.',true);return}
+ if(!raw){setStatus('Önce Trendyol kategori veya arama bağlantısını yapıştır.',true);return}
  let page;
  try{page=new URL(raw)}catch{setStatus('Geçerli bir bağlantı gir.',true);return}
  if(!/(^|\.)trendyol\.com$/i.test(page.hostname)){setStatus('Yalnızca trendyol.com bağlantıları kabul edilir.',true);return}
  const q=page.searchParams.get('q')||page.searchParams.get('query')||'';
- if(!q){setStatus('Bağlantıda q= arama parametresi bulunamadı. Arama sonuçları sayfasının tam bağlantısını kullan.',true);return}
- const endpoint='https://apigw.trendyol.com/discovery-sfint-search-service/api/search/v1/products/?channelId=1&pathModel=sr&q='+encodeURIComponent(q);
- setStatus('Trendyol ürün listesi bağlantı üzerinden isteniyor…');
+ const slug=page.pathname.split('/').filter(Boolean).pop()||'';
+ const isCategory=!q&&/-c\d+$/i.test(slug);
+ if(!q&&!isCategory){setStatus('Bağlantıda arama kelimesi veya -c ile biten kategori kodu bulunamadı.',true);return}
+ const params=new URLSearchParams({channelId:'1',pathModel:isCategory?slug:'sr'});
+ if(q)params.set('q',q);
+ const endpoint='https://apigw.trendyol.com/discovery-sfint-search-service/api/search/v1/products/?'+params.toString();
+ setStatus(isCategory?'Trendyol kategori ürünleri isteniyor…':'Trendyol arama sonuçları isteniyor…');
  const btn=$('opFetchUrl');if(btn)btn.disabled=true;
  try{
   const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',headers:{'Accept':'application/json'}});
   if(!response.ok)throw new Error('Trendyol servisi HTTP '+response.status+' yanıtı verdi.');
   const data=await response.json();
   const found=parseJsonPayload(JSON.stringify(data));
-  if(!found.length)throw new Error('Yanıt alındı ancak beklenen ürün alanları bulunamadı.');
+  if(!found.length)throw new Error('Trendyol yanıtı geldi ancak ürün alanları tanınamadı. API yanıt yapısını incelememiz gerekiyor.');
   $('opJsonText').value=JSON.stringify(data,null,2);
   results=enrich(found);
   render();
-  setStatus(found.length+' ürün bağlantıdan alındı. Favori ve ek istatistikler için socialProofs verisi ayrıca gerekebilir.');
+  setStatus(found.length+' ürün '+(isCategory?'kategori':'arama')+' bağlantısından alındı. Favori ve ek istatistikler ayrıca gerekebilir.');
  }catch(e){
   setStatus('Otomatik erişim başarısız: '+String(e?.message||e)+' Tarayıcı CORS veya Trendyol erişim kısıtlaması olabilir. JSON içe aktarma seçeneği duruyor.',true);
  }finally{if(btn)btn.disabled=false}
