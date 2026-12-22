@@ -130,7 +130,7 @@ function normalizeGender(value){
  genderWarnings.add(raw);
  return '';
 }
-matches.forEach((v,i)=>{const row=ws.getRow(i+2);if(i>0){row.height=first.height;for(let j=1;j<=ws.columnCount;j++){row.getCell(j).style=baseStyle[j].style;if(baseStyle[j].numFmt)row.getCell(j).numFmt=baseStyle[j].numFmt;}}
+matches.forEach((v,i)=>{const colorSourceIndexes=['Renk','Renk Adı','Color','Web Color'].map(h=>findHeader(headers,[h])).filter(i=>i>=0);const sourceColor=String((colorSourceIndexes.length?colorSourceIndexes.map(i=>v[i]).find(x=>String(x??'').trim()!==''):v[ix.color])??'').trim();const row=ws.getRow(i+2);if(i>0){row.height=first.height;for(let j=1;j<=ws.columnCount;j++){row.getCell(j).style=baseStyle[j].style;if(baseStyle[j].numFmt)row.getCell(j).numFmt=baseStyle[j].numFmt;}}
 const set=(header,value)=>{const j=c(header);if(j&&value!==undefined&&value!==null&&value!=='')row.getCell(j).value=value;};
 set('Barkod',String(v[ix.barcode]??''));
 set('Model Kodu',String(v[ix.model]??''));
@@ -156,8 +156,6 @@ outHeaders.forEach((header,idx)=>{
  const sourceIndex=sourceHeaderMap.get(key);
  if(sourceIndex!==undefined){const value=v[sourceIndex];if(value!==undefined&&value!==null&&String(value).trim()!=='')row.getCell(idx+1).value=value;}
 });
-const colorSourceIndexes=['Renk','Renk Adı','Color','Web Color'].map(h=>findHeader(headers,[h])).filter(i=>i>=0);
-const sourceColor=String((colorSourceIndexes.length?colorSourceIndexes.map(i=>v[i]).find(x=>String(x??'').trim()!==''):v[ix.color])??'').trim();
 if(sourceColor){
  const colorHeaders=new Set(['renk','webcolor','color','renkadi','colorname']);
  outHeaders.forEach((header,idx)=>{if(colorHeaders.has(norm(header)))row.getCell(idx+1).value=sourceColor;});
