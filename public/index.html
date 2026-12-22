@@ -77,7 +77,7 @@ if(ws.rowCount>2)ws.spliceRows(3,ws.rowCount-2);
 const brand=$('brand').value.trim()||cat.brand||'';
 const genderWarnings=new Set();
 function buildSeoDescription(productName,brandName,colorName,genderName,categoryName){
- const clean=x=>String(x??'').replace(/\\s+/g,' ').trim();
+ const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
  const name=clean(productName), brand=clean(brandName), color=clean(colorName), gender=clean(genderName), category=clean(categoryName);
  if(!name)return '';
  const context=(brand?brand+' markalı ':'')+name;
