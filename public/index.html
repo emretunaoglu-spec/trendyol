@@ -5,10 +5,43 @@
 <title>Trendyol Excel Hazırlayıcı</title>
 <style>
 :root{font-family:Inter,system-ui,Arial,sans-serif;color:#20242b;background:#f5f6f8}*{box-sizing:border-box}body{margin:0;padding:32px 16px}.wrap{max-width:900px;margin:auto}.head{margin-bottom:24px}.head h1{font-size:26px;margin:0 0 8px}.head p{color:#687080;margin:0}.panel{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:22px;margin:14px 0}.panel h2{font-size:17px;margin:0 0 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:650;color:#414957}input,textarea,select{font:inherit;border:1px solid #d5dae2;border-radius:8px;padding:11px;background:#fff;width:100%}textarea{min-height:118px;resize:vertical}.hint{font-size:12px;color:#7a8391;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:0;border-radius:9px;padding:11px 16px;font-weight:650;cursor:pointer;background:#202a38;color:#fff}button.secondary{background:#eef1f5;color:#273142}button:disabled{opacity:.45;cursor:not-allowed}.status{font-size:13px;color:#596273;white-space:pre-wrap;margin-top:12px}.catrow{display:flex;gap:8px;align-items:center;margin-top:10px}.catrow select{flex:1}.catrow button{white-space:nowrap}.file{padding:10px;border:1px dashed #c9ced8;border-radius:8px}.foot{font-size:12px;color:#7a8391;text-align:center;margin:20px 0}.preview{margin-top:14px;overflow-x:auto}.preview table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}.preview th,.preview td{padding:9px;border:1px solid #e4e7ec;text-align:left;vertical-align:top}.preview th{background:#f5f6f8}.preview td:first-child{min-width:190px}.preview td:last-child{min-width:230px}.preview-title{font-weight:700;color:#202a38}@media(max-width:650px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}body{padding:20px 12px}.panel{padding:16px}}
+
+.app-tabs{display:flex;gap:8px;margin:18px 0 20px;padding:5px;background:#e9edf3;border-radius:12px}
+.app-tab{flex:1;background:transparent;color:#566174;padding:12px;border-radius:9px}
+.app-tab.active{background:#fff;color:#1f2937;box-shadow:0 1px 4px #18223018}
+[hidden]{display:none!important}
+#opportunityPanel .op-intro{color:#687080;font-size:13px;line-height:1.6}
+.op-upload-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.op-upload{border:1px dashed #c9ced8;border-radius:11px;padding:14px;background:#fbfcfd;min-width:0}
+.op-upload label{display:block;margin-bottom:8px}
+.op-upload input{font-size:12px;padding:8px}
+.op-upload small{display:block;color:#788292;margin-top:8px;overflow-wrap:anywhere;line-height:1.45}
+.op-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.op-kpi{background:#f5f7fa;border:1px solid #e7ebf0;border-radius:11px;padding:14px}
+.op-kpi strong{display:block;font-size:24px;letter-spacing:-.5px}
+.op-kpi span{font-size:12px;color:#687080}
+.op-diagnostics{display:grid;gap:7px;margin-top:12px}
+.op-diagnostic{display:flex;justify-content:space-between;gap:10px;padding:9px 11px;background:#f7f8fa;border-radius:8px;font-size:12px}
+.op-diagnostic span{color:#687080;text-align:right;overflow-wrap:anywhere}
+.op-table-wrap{overflow:auto;margin-top:14px}
+.op-table-wrap table{width:100%;border-collapse:collapse;font-size:12px;min-width:980px}
+.op-table-wrap th,.op-table-wrap td{padding:10px;border-bottom:1px solid #e8ebef;text-align:left;vertical-align:top}
+.op-table-wrap th{background:#f6f7f9;white-space:nowrap}
+.op-table-wrap td small{display:block;color:#778190;margin-top:4px}
+.op-score{display:inline-flex;min-width:38px;justify-content:center;padding:5px 7px;border-radius:7px;font-weight:750}
+.op-score.high{background:#e8f6ee;color:#167342}.op-score.mid{background:#fff4dc;color:#966200}.op-score.low{background:#edf0f4;color:#596273}
+.op-small{background:#eef1f5;color:#273142;padding:7px 10px;font-size:12px}
+.op-detail{margin-top:14px;padding:15px;border:1px solid #e2e7ee;border-radius:11px;background:#fbfcfe}
+.op-detail-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.op-detail h3{margin:0 0 5px;font-size:16px}.op-detail p{font-size:13px;line-height:1.5}
+.op-note{background:#fff8e8;border:1px solid #f3e4bc;border-radius:9px;padding:12px;font-size:12px;line-height:1.5;color:#6f5720}
+@media(max-width:700px){.op-upload-grid{grid-template-columns:1fr}.op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.app-tabs{position:sticky;top:0;z-index:5}.app-tab{font-size:12px;padding:11px 7px}}
+
 </style>
 </head>
 <body><main class="wrap">
-<header class="head"><h1>Trendyol Excel Hazırlayıcı</h1><p>Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.</p></header>
+<header class="head"><h1 id="mainHeading">Trendyol Excel Hazırlayıcı</h1><p id="mainSubheading">Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.</p></header>
+<nav class="app-tabs" aria-label="Uygulama modülleri"><button type="button" class="app-tab active" data-app-tab="legacy">Excel Hazırlayıcı</button><button type="button" class="app-tab" data-app-tab="opportunity">Akıllı Fırsat Asistanı</button></nav>
 <section class="panel"><h2>1. Excel dosyalarını yükle</h2><div class="grid">
 <div class="field"><label for="source">Korayspor kaynak Excel’i</label><input class="file" id="source" type="file" accept=".xlsx,.xls"><span class="hint">Ürünlerin bulunduğu Excel dosyası.</span></div>
 <div class="field"><label for="template">Trendyol kategori Excel şablonu</label><input class="file" id="template" type="file" accept=".xlsx,.xls"><span class="hint">Trendyol’dan indirdiğin boş şablon.</span></div>
@@ -25,6 +58,34 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
 </div><div class="actions" style="margin-top:12px"><button class="secondary" id="saveCat">Kategoriyi kaydet</button><button class="secondary" id="deleteCat">Seçili kategoriyi sil</button></div><div class="hint" style="margin-top:10px">Kategori kayıtları bu tarayıcıda saklanır. Şablondaki kategoriye özel özellik alanları, yüklediğin Trendyol şablonundan korunur.</div></section>
 <section class="panel"><h2>4. Ürün adı SEO optimizasyonu</h2><div class="grid"><div class="field"><label for="titleMode">Başlık optimizasyon modu</label><select id="titleMode"><option value="advanced" selected>Gelişmiş SEO</option><option value="safe">Güvenli SEO</option></select><span class="hint">Gelişmiş SEO; ürün türüne göre Spor Ayakkabı, Sneaker Ayakkabı, Koşu Ayakkabısı gibi arama ifadeleri ekler. Ürün/model kodu başlığa alınmaz; marka, doğrulanmış cinsiyet ve renk korunur. Başlıklar en fazla 100 karakterdir.</span></div><div class="field"><label>Başlık standardı</label><div class="hint">100 karakteri aşmayan, okunabilir ve tekrarsız ürün adları. Excel oluşturulduğunda ilk 30 ürünün eski ve yeni adlarını karşılaştırabilirsin.</div></div></div></section>
 <section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="titlePreview"></div></section>
+
+<section class="panel" id="opportunityPanel" hidden>
+ <h2>Akıllı Fırsat Asistanı</h2>
+ <p class="op-intro">Performans raporunu mağazandaki mevcut ürünlerle ve tedarikçi kataloğunla karşılaştır. Ürün ailelerini eşleştir, sepette kalan talebi ve mağazada eksik olan gerçek renk/beden varyantlarını keşfet. Dosyalar yalnızca bu tarayıcıda işlenir.</p>
+ <div class="op-note">İlk sürüm Excel tabanlı karar destek modülüdür. Trendyol'a otomatik ilan açmaz veya veri uydurmaz. Fırsat puanı göreli öncelik göstergesidir; satış garantisi değildir. Aynı ürünün mükerrer kaydı yerine gerçek varyant ve katalog uygunluğu kontrol edilir.</div>
+ <h3 style="font-size:15px;margin:20px 0 10px">1. Analiz dosyaları</h3>
+ <div class="op-upload-grid">
+  <div class="op-upload"><label for="opPerf">Performans raporu</label><input id="opPerf" type="file" accept=".xlsx,.xls"><small id="opPerfLabel">Henüz yüklenmedi</small><small>Görüntülenme, sepete eklenme, brüt sipariş ve mümkünse barkod/model kodu.</small></div>
+  <div class="op-upload"><label for="opStore">Mağazadaki mevcut ürünler</label><input id="opStore" type="file" accept=".xlsx,.xls"><small id="opStoreLabel">Henüz yüklenmedi</small><small>Barkod, model kodu, ürün adı, renk, beden ve mevcut stok.</small></div>
+  <div class="op-upload"><label for="opSupplier">Tedarikçi ürün kataloğu</label><input id="opSupplier" type="file" accept=".xlsx,.xls"><small id="opSupplierLabel">Henüz yüklenmedi</small><small>Model kodu, renk, beden, barkod ve tedarikçi stok miktarı.</small></div>
+ </div>
+ <div id="opDiagnostics" class="op-diagnostics"></div>
+ <h3 style="font-size:15px;margin:22px 0 10px">2. Analiz ve fırsat önceliklendirme</h3>
+ <div class="actions"><button type="button" id="opAnalyze">Fırsat analizini başlat</button><button type="button" class="secondary" id="opExport" disabled>Fırsat Excel'ini indir</button></div>
+ <div id="opStatus" class="status">Üç dosyayı yüklediğinde analiz başlayabilir.</div>
+ <section id="opResults" hidden>
+  <div class="op-kpis">
+   <div class="op-kpi"><strong id="opKpiFamilies">0</strong><span>Analiz edilen ürün ailesi</span></div>
+   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>Eksik varyant adayı</span></div>
+   <div class="op-kpi"><strong id="opKpiCart">0</strong><span>Sepet dönüşüm uyarısı</span></div>
+   <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>Yüksek öncelikli fırsat</span></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Çoklama ve Fırsat Listesi</b><span id="opResultsMeta" class="hint"></span></div>
+  <div class="op-table-wrap"><table><thead><tr><th>Puan</th><th>Ürün ailesi</th><th>Görüntülenme</th><th>Sepet</th><th>Brüt sipariş</th><th>Sepet açığı*</th><th>Sepetten siparişe</th><th>Eksik / stoklu</th><th>Önerilen aksiyon</th><th></th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
+  <p class="hint">* Sepet açığı, sepete eklenme ile brüt sipariş arasındaki basit farktır; benzersiz müşteri veya kesin kayıp satış sayısı değildir.</p>
+  <div id="opDetail" class="op-detail" hidden></div>
+ </section>
+</section>
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -177,4 +238,5 @@ if(genderWarnings.size)warnings.push('Trendyol’un izin verdiği üç cinsiyet 
 out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi.\nBaşlık önizlemesinde ilk 30 ürün gösteriliyor.';
 const preview=$('titlePreview');preview.className='preview';preview.innerHTML='<h3>Ürün adı karşılaştırması (ilk 30 ürün)</h3><table><thead><tr><th>Mevcut ürün adı</th><th>Yeni SEO ürün adı</th><th>Karakter</th></tr></thead><tbody>'+titlePreviewRows.slice(0,30).map(x=>'<tr><td>'+esc(x.old)+'</td><td class="preview-title">'+esc(x.new)+'</td><td>'+x.new.length+'/100</td></tr>').join('')+'</tbody></table>'
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
-</script></body></html>
+</script><script src="/opportunity.js" defer></script>
+</body></html>
