@@ -105,7 +105,7 @@ set('Beden',String(v[ix.size]??''));
 set('Cinsiyet',normalizeGender(v[ix.gender]));
 const originValue=String(v[ix.origin]??'').trim();if(originValue)set('Menşei',originValue);
 for(let k=0;k<8;k++){const val=v[10+k];if(val&&String(val).trim())set('Görsel '+(k+1),String(val).trim());}
-const sourceHeaderMap=new Map(headers.map((h,idx)=>[norm(h),idx]));
+const sourceHeaderMap=new Map(Array.from(headers,(h,idx)=>[norm(h),idx]));
 const fixedHeaders=new Set(['barkod','modelkodu','marka','kategori','parabirimi','urunadi','urunaciklamasi','piyasasatisfiyatikdah il','trendyold satilacakfiyat','urunstokadedi','stokkodu','kdvorani','gorsel1','gorsel2','gorsel3','gorsel4','gorsel5','gorsel6','gorsel7','gorsel8','beden','cinsiyet','mensei','webcolor']);
 outHeaders.forEach((header,idx)=>{
  const key=norm(header);if(!key||fixedHeaders.has(key))return;
