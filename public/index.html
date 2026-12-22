@@ -23,7 +23,7 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
 <div class="field"><label for="catId">Trendyol kategori ID</label><input id="catId" placeholder="Örn. 975"></div>
 <div class="field"><label for="catBrand">Varsayılan marka</label><input id="catBrand" placeholder="Örn. Nike"></div>
 </div><div class="actions" style="margin-top:12px"><button class="secondary" id="saveCat">Kategoriyi kaydet</button><button class="secondary" id="deleteCat">Seçili kategoriyi sil</button></div><div class="hint" style="margin-top:10px">Kategori kayıtları bu tarayıcıda saklanır. Şablondaki kategoriye özel özellik alanları, yüklediğin Trendyol şablonundan korunur.</div></section>
-<section class="panel"><h2>4. Ürün adı SEO optimizasyonu</h2><div class="grid"><div class="field"><label for="titleMode">Başlık optimizasyon modu</label><select id="titleMode"><option value="advanced" selected>Gelişmiş SEO</option><option value="safe">Güvenli SEO</option></select><span class="hint">Güvenli SEO mevcut adı temizler. Gelişmiş SEO, doğrulanmış cinsiyet ve kategori bilgisini de başlığa ekler. Marka, barkod, stok kodu, beden ve renk varyantı başlığa eklenmez.</span></div><div class="field"><label>Başlık standardı</label><div class="hint">100 karakteri aşmayan, okunabilir ve tekrarsız ürün adları. Excel oluşturulduğunda ilk 30 ürünün eski ve yeni adlarını karşılaştırabilirsin.</div></div></div></section>
+<section class="panel"><h2>4. Ürün adı SEO optimizasyonu</h2><div class="grid"><div class="field"><label for="titleMode">Başlık optimizasyon modu</label><select id="titleMode"><option value="advanced" selected>Gelişmiş SEO</option><option value="safe">Güvenli SEO</option></select><span class="hint">Gelişmiş SEO; ürün türüne göre Spor Ayakkabı, Sneaker Ayakkabı, Koşu Ayakkabısı gibi arama ifadeleri ekler. Ürün/model kodu başlığa alınmaz; marka, doğrulanmış cinsiyet ve renk korunur. Başlıklar en fazla 100 karakterdir.</span></div><div class="field"><label>Başlık standardı</label><div class="hint">100 karakteri aşmayan, okunabilir ve tekrarsız ürün adları. Excel oluşturulduğunda ilk 30 ürünün eski ve yeni adlarını karşılaştırabilirsin.</div></div></div></section>
 <section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="titlePreview"></div></section>
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
 </main>
@@ -79,29 +79,28 @@ const brand=$('brand').value.trim()||cat.brand||'';
 const genderWarnings=new Set();const titlePreviewRows=[];
 function buildSeoTitle(productName,brandName,genderValue,categoryName,colorName,modelCode,mode){
  const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
- let title=clean(productName);if(!title)return '';
- const brand=clean(brandName),gender=normalizeGender(genderValue),category=clean(categoryName),color=clean(colorName),model=clean(modelCode);
- const lower=()=>title.toLocaleLowerCase('tr');
- const has=(value)=>value&&lower().includes(value.toLocaleLowerCase('tr'));
- if(mode==='safe')return title.slice(0,100).replace(/\s+\S*$/,'').trim()||title.slice(0,100);
- if(brand&&!has(brand))title=brand+' '+title;
- if(gender&&!/\b(erkek|kadın|kız|unisex)\b/i.test(title))title=gender+' '+title;
- const productTypeWords=/ayakkab|sneaker|bot|çizme|terlik|sandalet|koşu|tişört|tshirt|pantolon|mont|ceket|eşofman|gömlek|elbise|etek|şort|sweat|çanta|cüzdan|şapka|kemer/i;
- const categoryUseful=category&&category.length<=35&&!/^(genel|diger|diğer|urun|ürün)$/i.test(category);
- if(categoryUseful&&!productTypeWords.test(title)&&!has(category))title+=' '+category;
- if(model&&!has(model))title+=' '+model;
- if(color&&!has(color))title+=' '+color;
- title=title.replace(/\s+/g,' ').trim();
- if(title.length<=100)return title;
- const priority=[brand,gender,clean(productName),model,color].filter(Boolean);
- let result='';
- for(const part of priority){
-  const addition=result? ' '+part:part;
-  if((result+addition).length<=100)result+=addition;
- }
- if(result)return result;
- let shortened=title.slice(0,100);if(shortened.includes(' '))shortened=shortened.slice(0,shortened.lastIndexOf(' '));
- return shortened.trim()||title.slice(0,100);
+ const original=clean(productName);if(!original)return '';
+ const brand=clean(brandName),gender=normalizeGender(genderValue),category=clean(categoryName),color=clean(colorName);
+ let core=original
+  .replace(/\b[A-Z]{1,5}\d{2,8}(?:-[A-Z0-9]{2,8})+\b/gi,' ')
+  .replace(/\b[A-Z]{2,6}-\d{2,8}\b/gi,' ')
+  .replace(/\b(?:erkek|kadın|kız|unisex|spor|günlük|koşu|sneaker|ayakkabı|ayakkabisi|ayakkabısı)\b/gi,' ')
+  .replace(/\s+/g,' ').trim();
+ if(brand)core=core.replace(new RegExp(brand.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&'),'ig'),' ').replace(/\s+/g,' ').trim();
+ if(color)core=core.replace(new RegExp(color.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&'),'ig'),' ').replace(/\s+/g,' ').trim();
+ if(!core)core=original.replace(/\b[A-Z]{1,5}\d{2,8}(?:-[A-Z0-9]{2,8})+\b/gi,' ').replace(/\s+/g,' ').trim();
+ const context=(original+' '+category).toLocaleLowerCase('tr');
+ let mainType='Spor Ayakkabı',secondary='Günlük Sneaker';
+ if(/koşu|running|run\b/.test(context)){mainType='Koşu Ayakkabısı';secondary='Performans Spor Ayakkabısı';}
+ else if(/basketbol|basketball/.test(context)){mainType='Basketbol Ayakkabısı';secondary='Spor Ayakkabı';}
+ else if(/futbol|football|krampon/.test(context)){mainType='Futbol Ayakkabısı';secondary='Spor Ayakkabı';}
+ else if(/outdoor|trekking|hiking|dağcılık/.test(context)){mainType='Outdoor Ayakkabı';secondary='Outdoor Spor Ayakkabısı';}
+ else if(/sneaker|court|lifestyle|günlük/.test(context)){mainType='Sneaker Ayakkabı';secondary='Günlük Spor Ayakkabı';}
+ else if(!/ayakkab|sneaker|bot|çizme|terlik|sandalet/.test(context)){mainType='';secondary='';}
+ const parts=[brand,gender,core,color,mainType,secondary].filter(Boolean);
+ let title='';
+ for(const part of parts){const candidate=(title+' '+part).replace(/\s+/g,' ').trim();if(candidate.length<=100)title=candidate;}
+ return title.slice(0,100).replace(/\s+\S*$/,'').trim()||title.slice(0,100);
 }
 function buildSeoDescription(productName,brandName,colorName,genderName,categoryName){
  const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
