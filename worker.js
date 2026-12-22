@@ -83,9 +83,20 @@ export default {
           }
         });
         const body = await upstream.text();
+        const contentType = upstream.headers.get("Content-Type") || "";
+        const looksJson = /json/i.test(contentType) || /^[\\s\\uFEFF]*[\\[{]/.test(body);
+        if (!upstream.ok || !looksJson) {
+          const preview = body.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<style[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 500);
+          return Response.json({
+            error: "Trendyol sunucusu ürün verisi yerine engelleme veya farklı bir yanıt döndürdü.",
+            upstreamStatus: upstream.status,
+            contentType,
+            preview
+          }, { status: 502, headers: { "Cache-Control": "no-store" } });
+        }
         return new Response(body, {
           status: upstream.status,
-          headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json; charset=utf-8", "Cache-Control": "no-store" }
+          headers: { "Content-Type": contentType || "application/json; charset=utf-8", "Cache-Control": "no-store" }
         });
       } catch (error) {
         return Response.json({ error: "Trendyol servisine sunucu üzerinden erişilemedi.", detail: String(error) }, { status: 502 });
