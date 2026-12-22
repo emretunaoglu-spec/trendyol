@@ -13,7 +13,7 @@
 <div class="field"><label for="source">Korayspor kaynak Excel’i</label><input class="file" id="source" type="file" accept=".xlsx,.xls"><span class="hint">Ürünlerin bulunduğu Excel dosyası.</span></div>
 <div class="field"><label for="template">Trendyol kategori Excel şablonu</label><input class="file" id="template" type="file" accept=".xlsx,.xls"><span class="hint">Trendyol’dan indirdiğin boş şablon.</span></div>
 </div><div id="fileStatus" class="status">Henüz dosya yüklenmedi.</div></section>
-<section class="panel"><h2>2. Model kodları</h2><div class="field"><label for="codes">Aktarılacak model kodları</label><textarea id="codes" placeholder="Her satıra bir model kodu yaz. Örnek:&#10;130690-017&#10;DM0829-010"></textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına göre eşleştirme yapılır. Aynı model kodundaki beden/barkod satırları birlikte aktarılır.</span></div></section>
+<section class="panel"><h2>2. Model kodları</h2><div class="grid"><div class="field full"><label for="codes">Aktarılacak model kodları (kaynak Excel’de aranacak)</label><textarea id="codes" placeholder="Her satıra bir model kodu yaz. Örnek:&#10;130690-017&#10;DM0829-010">IM0459-104\nDH3158-101\nDH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına göre eşleştirme yapılır. Girilen her kodun tüm beden/barkod varyantları birlikte aktarılır.</span></div><div class="field full"><label for="outputModelCode">Model Kodu (çıktı Excel’inin B sütununa yazılacak)</label><input id="outputModelCode" placeholder="B sütununa yazılacak model kodunu gir"></div></div></section>
 <section class="panel"><h2>3. Kategori seçimi</h2><div class="grid">
 <div class="field"><label for="category">Kayıtlı kategori</label><select id="category"><option value="">Kategori seç</option></select></div>
 <div class="field"><label for="brand">Marka</label><input id="brand" placeholder="Örn. Nike"></div>
@@ -76,7 +76,7 @@ const brand=$('brand').value.trim()||cat.brand||'';
 matches.forEach((v,i)=>{const row=i===0?ws.getRow(2):ws.addRow([]);if(i>0){row.height=first.height;for(let j=1;j<=ws.columnCount;j++){row.getCell(j).style=baseStyle[j].style;if(baseStyle[j].numFmt)row.getCell(j).numFmt=baseStyle[j].numFmt;}}
 const set=(header,value)=>{const j=c(header);if(j&&value!==undefined&&value!==null&&value!=='')row.getCell(j).value=value;};
 set('Barkod',String(v[ix.barcode]??''));
-set('Model Kodu',String(v[ix.model]??''));
+set('Model Kodu',String(v[ix.model]??''));\nrow.getCell(2).value=$('outputModelCode').value.trim()||String(v[ix.model]??'');
 set('Marka',brand);
 set('Kategori',String(cat.id));
 set('Para Birimi','TRY');
