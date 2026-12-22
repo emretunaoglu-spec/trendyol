@@ -11,7 +11,6 @@ const patterns={
  adds:[/(?:son\s*)?3\s*g[uü]n(?:de|d[e]?|l[uü]k)[^\n]{0,35}?(\d[\d.,]*)\s*(?:ki[sş]i|kez|adet)?[^\n]{0,30}?(?:sepete|ekle)/i,/(?:3\s*g[uü]n(?:de)?|son\s*3\s*g[uü]n)[^\n]{0,45}?(\d[\d.,]*)\s*(?:ki[sş]i|kez|adet)?/i,/(?:sepete\s*)?(\d[\d.,]*)\s*(?:ki[sş]i)?\s*(?:son\s*3\s*g[uü]n|3\s*g[uü]nde)/i],
  views:[/son\s*24\s*saat(?:te)?[^\n]{0,35}?(\d[\d.,]*)\s*(?:ki[sş]i)?[^\n]{0,20}?(?:g[oö]r[uü]nt[uü]le|ziyaret)/i,/24\s*saatte[^\n]{0,25}?(\d[\d.,]*)\s*(?:ki[sş]i)?/i],
  comments:[/(\d[\d.,]*)\s*(?:yorum|de[gğ]erlendirme|yorum\s*ve\s*de[gğ]erlendirme)/i,/(\d[\d.,]*)\s*(?:ki[sş]i)?\s*(?:yorum\s*yapm[iı][sş]|de[gğ]erlendirmi[sş])/i],
- sellers:[/(\d[\d.,]*)\s*(?:farkl[iı]\s*)?sat[iı]c[iı]/i],
  prices:[/(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*TL/i,/₺\s*(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/i]
 };
 function firstMatch(text,list){for(const re of list){const m=text.match(re);if(m)return num(m[1])}return null}
@@ -28,17 +27,17 @@ function parseText(raw){
  for(const block of extractBlocks(raw)){
   const codes=[...block.matchAll(codeRx)].map(m=>m[0].toUpperCase());
   const price=firstMatch(block,patterns.prices);
-  const adds=firstMatch(block,patterns.adds),views=firstMatch(block,patterns.views),comments=firstMatch(block,patterns.comments),sellers=firstMatch(block,patterns.sellers);
+  const adds=firstMatch(block,patterns.adds),views=firstMatch(block,patterns.views),comments=firstMatch(block,patterns.comments);
   const lines=block.split(/\n/).map(clean).filter(Boolean);
   const title=lines.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(l)&&l.length>10&&l.length<180&&!/trendyol|anasayfa|kategori|filtrele|sırala|sepete ekle|favori|yorum|değerlendirme|satıcı|tl\b/i.test(l)&&!new RegExp(codeRx.source,'i').test(l))||lines.find(l=>l.length>10&&l.length<180)||'Ürün adı bulunamadı';
   if(!price&&!adds&&!views&&!comments&&!codes.length)continue;
   const fullCode=codes[0]||'',colorCode=codes.length>1?codes[1]:(fullCode.match(/[-_]([A-Z0-9]{3,})$/i)||[])[1]||'';
   const name=clean(title);
-  found.push({name,code:fullCode,colorCode,adds,views,comments:comments??0,sellers,price,raw:block});
+  found.push({name,code:fullCode,colorCode,adds,views,comments:comments??0,price,raw:block});
  }
  return found;
 }
-function dedupe(items){const m=new Map();for(const p of items){const k=norm(p.code||p.name);if(!m.has(k))m.set(k,p);else{const q=m.get(k);for(const key of ['adds','views','comments','sellers','price'])if(q[key]===null&&p[key]!==null)q[key]=p[key];if(q.name==='Ürün adı bulunamadı'&&p.name)q.name=p.name}}return [...m.values()]}
+function dedupe(items){const m=new Map();for(const p of items){const k=norm(p.code||p.name);if(!m.has(k))m.set(k,p);else{const q=m.get(k);for(const key of ['adds','views','comments','price'])if(q[key]===null&&p[key]!==null)q[key]=p[key];if(q.name==='Ürün adı bulunamadı'&&p.name)q.name=p.name}}return [...m.values()]}
 function seo(name,code,color){let base=clean(name).replace(codeRx,' ').replace(/\s+/g,' ').trim();let t=[base,color].filter(Boolean).join(' ');if(!/ayakkab|sneaker|koşu|spor|bot/i.test(t))t+=' Spor Ayakkabı';return t.slice(0,100).trim()}
 function enrich(items){
  const minAdds=Math.max(0,Number($('opMinAdds').value)||0);
@@ -94,7 +93,7 @@ async function exportXlsx(){
 }
 function init(){
  const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];
- tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları ve stok kodu fırsatlarını çıkar.'}));
+ tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları bul ve performanslarını karşılaştır.'}));
  $('opAnalyze').onclick=analyze;
 
  $('opSaveSnapshot').onclick=saveSnapshot;
