@@ -74,7 +74,7 @@ function analyze(){
  const raw=[...parseText($('opSearchText').value),...parseText($('opProductText').value)];
  if(!raw.length){setStatus('Yapıştırılan metinde ürün/ilan bilgisi ayırt edilemedi. Ürün kartı metinlerini veya ürün detay metnini ekle.',true);return}
  results=enrich(dedupe(raw));
- if(!results.length){setStatus('Filtrelere uyan ilan bulunamadı. Minimum ekleme veya stok filtresini kontrol et.',true);return}
+ if(!results.length){setStatus('Minimum 3 günlük ekleme eşiğine uyan ilan bulunamadı. Eşiği kontrol et.',true);return}
  render();setStatus(results.length+' ilan ayrıştırıldı. '+results.filter(x=>x.hot).length+' ilan 🔥 kriterini karşıladı. Eksik bilgiler tahmin edilmedi.');
 }
 function copyTable(){
