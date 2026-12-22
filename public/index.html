@@ -76,6 +76,23 @@ const first=ws.getRow(2);const baseStyle=[];for(let j=1;j<=ws.columnCount;j++){c
 if(ws.rowCount>2)ws.spliceRows(3,ws.rowCount-2);
 const brand=$('brand').value.trim()||cat.brand||'';
 const genderWarnings=new Set();
+function buildSeoDescription(productName,brandName,colorName,genderName,categoryName){
+ const clean=x=>String(x??'').replace(/\\s+/g,' ').trim();
+ const name=clean(productName), brand=clean(brandName), color=clean(colorName), gender=clean(genderName), category=clean(categoryName);
+ if(!name)return '';
+ const context=(brand?brand+' markalı ':'')+name;
+ const type=(name+' '+category).toLocaleLowerCase('tr');
+ let useText='Günlük kullanımda ve farklı kombinlerde tercih edilebilecek bu ürün, ürün sayfasında belirtilen özellikleriyle değerlendirebileceğiniz bir seçenektir.';
+ if(/ayakkab|sneaker|bot|çizme|terlik|sandalet|koşu/.test(type)) useText='Günlük kombinlerde, şehir yaşamında ve tarzınıza uygun farklı görünümlerde tercih edilebilir.';
+ else if(/tişört|tshirt|pantolon|mont|ceket|eşofman|gömlek|elbise|etek|şort|sweat|tekstil/.test(type)) useText='Günlük stilinize ve farklı kombinlerinize uyum sağlayabilecek bir giyim seçeneğidir.';
+ else if(/çanta|cüzdan|aksesuar|şapka|kemer/.test(type)) useText='Günlük kullanımda farklı kombinlerinizi tamamlamak için tercih edilebilir.';
+ const details=[];
+ if(gender)details.push('Cinsiyet: '+gender);
+ if(color)details.push('Renk: '+color);
+ const detailText=details.length?' '+details.join(' | ')+'.':'';
+ const keyword=(gender?gender+' ':'')+name+(color?' '+color:'');
+ return context+'. '+useText+detailText+' '+keyword+' hakkında beden ve diğer ürün özellikleri için Trendyol ürün sayfasındaki bilgileri inceleyebilirsiniz.';
+}
 function normalizeGender(value){
  const raw=String(value??'').trim();
  const g=raw.toLocaleLowerCase('tr').replace(/ı/g,'i');
@@ -95,7 +112,7 @@ set('Marka',brand);
 set('Kategori',String(cat.id));
 set('Para Birimi','TRY');
 set('Ürün Adı',String(v[ix.name]??''));
-set('Ürün Açıklaması',String(v[ix.name]??'')+' | Orijinal ürün. Detaylı bilgi ve ürün özellikleri için ürün görsellerini inceleyebilirsiniz.');
+set('Ürün Açıklaması',buildSeoDescription(v[ix.name],brand,String(v[ix.color]??''),normalizeGender(v[ix.gender]),cat.name));
 set('Piyasa Satış Fiyatı (KDV Dahil)',Number(v[ix.price])||v[ix.price]||'');
 set("Trendyol'da Satılacak Fiyat (KDV Dahil)",Number(v[ix.price])||v[ix.price]||'');
 set('Ürün Stok Adedi',0);
