@@ -117,7 +117,7 @@ function buildSeoDescription(productName,brandName,colorName,genderName,category
  if(color)details.push('Renk: '+color);
  const detailText=details.length?' '+details.join(' | ')+'.':'';
  const keyword=(gender?gender+' ':'')+name+(color?' '+color:'');
- return context+'. '+useText+detailText+' '+keyword+' hakkında beden ve diğer ürün özellikleri için Trendyol ürün sayfasındaki bilgileri inceleyebilirsiniz.';
+ return context+'. '+useText+detailText+' '+keyword+' hakkında beden ve diğer ürün özellikleri için ürün detaylarını inceleyebilirsiniz.';
 }
 function normalizeGender(value){
  const raw=String(value??'').trim();
