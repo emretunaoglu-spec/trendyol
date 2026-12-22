@@ -62,7 +62,7 @@ export default {
     if (url.pathname === "/_api/trendyol-search" && request.method === "GET") {
       const q = (url.searchParams.get("q") || "").trim();
       const category = (url.searchParams.get("category") || "").trim();
-      if ((!q && !/^[a-z0-9-]+-c\\d+$/i.test(category)) || (q && category)) {
+      if ((!q && !/-c\d+$/i.test(category)) || (q && category)) {
         return Response.json({ error: "Geçerli arama kelimesi veya kategori bağlantısı gerekli." }, { status: 400 });
       }
       const api = new URL("https://apigw.trendyol.com/discovery-sfint-search-service/api/search/v1/products/");
