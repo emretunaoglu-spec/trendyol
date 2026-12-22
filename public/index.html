@@ -78,7 +78,8 @@ const brand=$('brand').value.trim()||cat.brand||'';
 matches.forEach((v,i)=>{const row=i===0?ws.getRow(2):ws.addRow([]);if(i>0){row.height=first.height;for(let j=1;j<=ws.columnCount;j++){row.getCell(j).style=baseStyle[j].style;if(baseStyle[j].numFmt)row.getCell(j).numFmt=baseStyle[j].numFmt;}}
 const set=(header,value)=>{const j=c(header);if(j&&value!==undefined&&value!==null&&value!=='')row.getCell(j).value=value;};
 set('Barkod',String(v[ix.barcode]??''));
-set('Model Kodu',String(v[ix.model]??''));\nrow.getCell(2).value=$('outputModelCode').value.trim()||String(v[ix.model]??'');
+set('Model Kodu',String(v[ix.model]??''));
+row.getCell(2).value=$('outputModelCode').value.trim()||String(v[ix.model]??'');
 set('Marka',brand);
 set('Kategori',String(cat.id));
 set('Para Birimi','TRY');
