@@ -94,6 +94,9 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
  <h2>Trendyol Fırsat Bulucu</h2>
  <p class="op-intro">Trendyol arama ve ürün sayfalarından Ctrl+A → Ctrl+C ile aldığın metni yapıştır. Sistem yapıştırdığın ürün JSON verilerini ve sayfa metinlerini birleştirir. Ürün adı, fiyat, puan, yorum ve varsa favori sayısını gösterir. Veriler tarayıcıda işlenir.</p>
  <div class="op-note">Bu araç ilanları otomatik açmaz. Satıcı ve stok bilgileri kullanılmaz. Eksik görüntülenme / sepete ekleme verileri tahmin edilmez. Aynı ürünü sırf farklı başlıkla tekrar listelemeyi önermez.</div>
+ <h3 style="font-size:15px;margin:20px 0 10px">1. Trendyol bağlantısından otomatik getir (deneme)</h3>
+ <div class="field"><label for="opSearchUrl">Trendyol arama bağlantısı</label><input id="opSearchUrl" type="url" placeholder="https://www.trendyol.com/sr?q=Nike+ayakkabı"><span class="hint">Trendyol arama sonuçları sayfasının bağlantısını yapıştır. Sistem ürün listesini doğrudan almaya çalışır; erişim engellenirse JSON içe aktarma seçeneği kullanılabilir.</span></div>
+ <div class="actions" style="margin-top:10px"><button type="button" id="opFetchUrl">Bağlantıdan ürünleri getir</button></div>
  <h3 style="font-size:15px;margin:20px 0 10px">1. Trendyol verilerini içe aktar</h3>
  <div class="field"><label for="opJsonText">Trendyol Network JSON yanıtları</label><textarea id="opJsonText" rows="8" placeholder="Ürün listesinin JSON yanıtını ve socialProofs JSON yanıtını buraya yapıştır. İkisini de aynı alana art arda değil, tek bir JSON nesnesi olarak ekle; ayrı yanıtlar için aşağıdaki alanı kullan."></textarea><span class="hint">Ürün listesi JSON: ürün adı, ürün ID'si, fiyat, puan ve yorumlar. socialProofs JSON: favori sayısı ve ilan bilgileri. Cookie / Authorization başlıklarını buraya yapıştırma.</span></div>
  <div class="field" style="margin-top:10px"><label for="opSocialJsonText">socialProofs JSON (ayrı yanıt)</label><textarea id="opSocialJsonText" rows="5" placeholder='{"isSuccess":true,"data":{"socialProofs":{...}}}'></textarea></div>
@@ -294,5 +297,5 @@ window.sortOpportunityViews=function(){
  const btn=document.getElementById('opViewsSortControl');if(btn)btn.textContent=label;
  const status=document.getElementById('opStatus');if(status)status.textContent='Sıralama değişti: '+label;
 };
-</script><script src="/opportunity.js?v=20261223-jsonimport1" defer></script>
+</script><script src="/opportunity.js?v=20261223-directlink1" defer></script>
 </body></html>
