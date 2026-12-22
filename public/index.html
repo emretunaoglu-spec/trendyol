@@ -158,7 +158,10 @@ function buildSeoTitle(productName,brandName,genderValue,categoryName,colorName,
  else if(/outdoor|trekking|hiking|dağcılık/.test(context)){mainType='Outdoor Ayakkabı';secondary='Outdoor Spor Ayakkabısı';}
  else if(/sneaker|court|lifestyle|günlük/.test(context)){mainType='Sneaker Ayakkabı';secondary='Günlük Spor Ayakkabı';}
  else if(!/ayakkab|sneaker|bot|çizme|terlik|sandalet/.test(context)){mainType='';secondary='';}
- const parts=[brand,gender,core,color,mainType,secondary].filter(Boolean);
+ const child=/çocuk|cocuk|kids|junior|youth/i.test(original+' '+category);
+ const audience=child?'Unisex Çocuk':gender;
+ if(child)core=core.replace(/\b(çocuk|cocuk|kids|junior|youth)\b/gi,' ').replace(/\s+/g,' ').trim();
+ const parts=[brand,audience,child?'Çocuk':'',core,color,mainType,secondary].filter(Boolean);
  let title='';
  for(const part of parts){const candidate=(title+' '+part).replace(/\s+/g,' ').trim();if(candidate.length<=100)title=candidate;}
  return title.slice(0,100).replace(/\s+\S*$/,'').trim()||title.slice(0,100);
@@ -222,6 +225,12 @@ if(sourceColor){
 }else{
  // Kaynakta renk yoksa yanlış bilgi üretme; renk alanlarını boş bırak.
 }
+// Ürün adı atamasını tüm alan eşleştirmelerinden sonra yap; eski adla ezilmesini önle.
+const finalTitle=buildSeoTitle(originalTitle,brand,v[ix.gender],cat.name,sourceColor,v[ix.model],$('titleMode').value);
+const finalTitleCol=c('Ürün Adı')||6;
+row.getCell(finalTitleCol).value=finalTitle;
+if(finalTitleCol!==6)row.getCell(6).value=finalTitle;
+titlePreviewRows[titlePreviewRows.length-1]={old:originalTitle,new:finalTitle};
 });
 const buffer=await tplWb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Trendyol_Urun_Yukleme.xlsx';a.click();URL.revokeObjectURL(url);
 const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));
