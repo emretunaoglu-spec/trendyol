@@ -84,7 +84,7 @@ function buildSeoTitle(productName,brandName,genderValue,categoryName,colorName,
  let core=original
   .replace(/\b[A-Z]{1,5}\d{2,8}(?:-[A-Z0-9]{2,8})+\b/gi,' ')
   .replace(/\b[A-Z]{2,6}-\d{2,8}\b/gi,' ')
-  .replace(/(^|\\s)(?:erkek|kadın|kız|unisex|spor|günlük|koşu|sneaker|ayakkabısı|ayakkabisi|ayakkabı|ayakkabi)(?=\\s|$)/gi,' ')
+  .replace(/(^|\s)(?:erkek|kadın|kız|unisex|spor|günlük|koşu|sneaker|ayakkabısı|ayakkabisi|ayakkabı|ayakkabi)(?=\s|$)/gi,' ')
   .replace(/\s+/g,' ').trim();
  if(brand)core=core.replace(new RegExp(brand.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&'),'ig'),' ').replace(/\s+/g,' ').trim();
  if(color)core=core.replace(new RegExp(color.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&'),'ig'),' ').replace(/\s+/g,' ').trim();
