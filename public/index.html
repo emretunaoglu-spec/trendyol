@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trendyol Excel Hazırlayıcı</title>
 <style>
-:root{font-family:Inter,system-ui,Arial,sans-serif;color:#20242b;background:#f5f6f8}*{box-sizing:border-box}body{margin:0;padding:32px 16px}.wrap{max-width:900px;margin:auto}.head{margin-bottom:24px}.head h1{font-size:26px;margin:0 0 8px}.head p{color:#687080;margin:0}.panel{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:22px;margin:14px 0}.panel h2{font-size:17px;margin:0 0 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:650;color:#414957}input,textarea,select{font:inherit;border:1px solid #d5dae2;border-radius:8px;padding:11px;background:#fff;width:100%}textarea{min-height:118px;resize:vertical}.hint{font-size:12px;color:#7a8391;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:0;border-radius:9px;padding:11px 16px;font-weight:650;cursor:pointer;background:#202a38;color:#fff}button.secondary{background:#eef1f5;color:#273142}button:disabled{opacity:.45;cursor:not-allowed}.status{font-size:13px;color:#596273;white-space:pre-wrap;margin-top:12px}.catrow{display:flex;gap:8px;align-items:center;margin-top:10px}.catrow select{flex:1}.catrow button{white-space:nowrap}.file{padding:10px;border:1px dashed #c9ced8;border-radius:8px}.foot{font-size:12px;color:#7a8391;text-align:center;margin:20px 0}@media(max-width:650px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}body{padding:20px 12px}.panel{padding:16px}}
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#20242b;background:#f5f6f8}*{box-sizing:border-box}body{margin:0;padding:32px 16px}.wrap{max-width:900px;margin:auto}.head{margin-bottom:24px}.head h1{font-size:26px;margin:0 0 8px}.head p{color:#687080;margin:0}.panel{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:22px;margin:14px 0}.panel h2{font-size:17px;margin:0 0 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:650;color:#414957}input,textarea,select{font:inherit;border:1px solid #d5dae2;border-radius:8px;padding:11px;background:#fff;width:100%}textarea{min-height:118px;resize:vertical}.hint{font-size:12px;color:#7a8391;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:0;border-radius:9px;padding:11px 16px;font-weight:650;cursor:pointer;background:#202a38;color:#fff}button.secondary{background:#eef1f5;color:#273142}button:disabled{opacity:.45;cursor:not-allowed}.status{font-size:13px;color:#596273;white-space:pre-wrap;margin-top:12px}.catrow{display:flex;gap:8px;align-items:center;margin-top:10px}.catrow select{flex:1}.catrow button{white-space:nowrap}.file{padding:10px;border:1px dashed #c9ced8;border-radius:8px}.foot{font-size:12px;color:#7a8391;text-align:center;margin:20px 0}.preview{margin-top:14px;overflow-x:auto}.preview table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}.preview th,.preview td{padding:9px;border:1px solid #e4e7ec;text-align:left;vertical-align:top}.preview th{background:#f5f6f8}.preview td:first-child{min-width:190px}.preview td:last-child{min-width:230px}.preview-title{font-weight:700;color:#202a38}@media(max-width:650px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}body{padding:20px 12px}.panel{padding:16px}}
 </style>
 </head>
 <body><main class="wrap">
@@ -23,7 +23,8 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
 <div class="field"><label for="catId">Trendyol kategori ID</label><input id="catId" placeholder="Örn. 975"></div>
 <div class="field"><label for="catBrand">Varsayılan marka</label><input id="catBrand" placeholder="Örn. Nike"></div>
 </div><div class="actions" style="margin-top:12px"><button class="secondary" id="saveCat">Kategoriyi kaydet</button><button class="secondary" id="deleteCat">Seçili kategoriyi sil</button></div><div class="hint" style="margin-top:10px">Kategori kayıtları bu tarayıcıda saklanır. Şablondaki kategoriye özel özellik alanları, yüklediğin Trendyol şablonundan korunur.</div></section>
-<section class="panel"><h2>4. Excel’i oluştur</h2><div class="actions"><button id="generate">Trendyol Excel’ini oluştur ve indir</button></div><div id="result" class="status"></div></section>
+<section class="panel"><h2>4. Ürün adı SEO optimizasyonu</h2><div class="grid"><div class="field"><label for="titleMode">Başlık optimizasyon modu</label><select id="titleMode"><option value="advanced" selected>Gelişmiş SEO</option><option value="safe">Güvenli SEO</option></select><span class="hint">Güvenli SEO mevcut adı temizler. Gelişmiş SEO, doğrulanmış cinsiyet ve kategori bilgisini de başlığa ekler. Marka, barkod, stok kodu, beden ve renk varyantı başlığa eklenmez.</span></div><div class="field"><label>Başlık standardı</label><div class="hint">100 karakteri aşmayan, okunabilir ve tekrarsız ürün adları. Excel oluşturulduğunda ilk 30 ürünün eski ve yeni adlarını karşılaştırabilirsin.</div></div></div></section>
+<section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="titlePreview"></div></section>
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
@@ -75,7 +76,32 @@ const c=(name)=>col[norm(name)];
 const first=ws.getRow(2);const baseStyle=[];for(let j=1;j<=ws.columnCount;j++){const cell=first.getCell(j);baseStyle[j]={style:JSON.parse(JSON.stringify(cell.style||{})),numFmt:cell.numFmt};}
 if(ws.rowCount>2)ws.spliceRows(3,ws.rowCount-2);
 const brand=$('brand').value.trim()||cat.brand||'';
-const genderWarnings=new Set();
+const genderWarnings=new Set();const titlePreviewRows=[];
+function buildSeoTitle(productName,brandName,genderValue,categoryName,mode){
+ const clean=x=>String(x??'').replace(/\\s+/g,' ').replace(/[|•]+/g,' ').replace(/\\s+/g,' ').trim();
+ let name=clean(productName);if(!name)return '';
+ const brand=clean(brandName);
+ if(brand&&name.toLocaleLowerCase('tr').startsWith(brand.toLocaleLowerCase('tr')+' '))name=name.slice(brand.length).trim();
+ name=name.replace(/\\s+([,.;:])/g,'$1').replace(/([,.;:]){2,}/g,'$1').trim();
+ const seen=new Set();
+ name=name.split(' ').filter(word=>{const key=word.toLocaleLowerCase('tr').replace(/[^a-z0-9çğıöşü]/g,'');if(!key||seen.has(key))return false;seen.add(key);return true;}).join(' ');
+ if(mode==='advanced'){
+  name=name.replace(/^(erkek|kadın\\s*\\/\\s*kız|kadın|kız|unisex)\\s+/i,'').trim();
+  const gender=normalizeGender(genderValue),cat=clean(categoryName),catWords=cat.split(' ').filter(Boolean);
+  const catUseful=cat&&cat.length<=35&&!/^(genel|diger|diğer|urun|ürün)$/i.test(cat);
+  const lower=name.toLocaleLowerCase('tr');
+  const catPresent=catWords.some(w=>w.length>3&&lower.includes(w.toLocaleLowerCase('tr')));
+  const prefix=[];if(gender)prefix.push(gender);if(catUseful&&!catPresent)prefix.push(cat);
+  name=[...prefix,name].filter(Boolean).join(' ');
+ }
+ const titled=name.split(' ').map(word=>{
+  if(/^[A-Z0-9-]{2,6}$/.test(word))return word;
+  return word.charAt(0).toLocaleUpperCase('tr')+word.slice(1).toLocaleLowerCase('tr');
+ }).join(' ').replace(/\\s+/g,' ').trim();
+ if(titled.length<=100)return titled;
+ let shortened=titled.slice(0,101);if(shortened.includes(' '))shortened=shortened.slice(0,shortened.lastIndexOf(' '));
+ return shortened.replace(/[\\s,.;:-]+$/,'').trim();
+}
 function buildSeoDescription(productName,brandName,colorName,genderName,categoryName){
  const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
  const name=clean(productName), brand=clean(brandName), color=clean(colorName), gender=clean(genderName), category=clean(categoryName);
@@ -111,7 +137,7 @@ row.getCell(2).value=$('outputModelCode').value.trim()||String(v[ix.model]??'');
 set('Marka',brand);
 set('Kategori',String(cat.id));
 set('Para Birimi','TRY');
-set('Ürün Adı',String(v[ix.name]??''));
+const originalTitle=String(v[ix.name]??'');const optimizedTitle=buildSeoTitle(originalTitle,brand,v[ix.gender],cat.name,$('titleMode').value);titlePreviewRows.push({old:originalTitle,new:optimizedTitle});set('Ürün Adı',optimizedTitle);
 set('Ürün Açıklaması',buildSeoDescription(v[ix.name],brand,String(v[ix.color]??''),normalizeGender(v[ix.gender]),cat.name));
 set('Piyasa Satış Fiyatı (KDV Dahil)',Number(v[ix.price])||v[ix.price]||'');
 set("Trendyol'da Satılacak Fiyat (KDV Dahil)",Number(v[ix.price])||v[ix.price]||'');
@@ -150,6 +176,7 @@ if(unmatchedAttributes.length)warnings.push('Kaynak Excel’de karşılığı bu
 if(originMissing)warnings.push('Menşei bilgisi bazı ürünlerde kaynak Excel’de boş veya bulunamadı.');
 if(missing.length)warnings.push('Bulunamayan model kodları: '+missing.join(', '));
 if(genderWarnings.size)warnings.push('Trendyol’un izin verdiği üç cinsiyet değerine eşleştirilemeyen kaynak değerler boş bırakıldı: '+Array.from(genderWarnings).join(', '));
-out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi.';
+out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\\n'+(warnings.length?'\\nKONTROL UYARILARI:\\n• '+warnings.join('\\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\\n\\nDosya indirildi.\\nBaşlık önizlemesinde ilk 30 ürün gösteriliyor.';
+const preview=$('titlePreview');preview.className='preview';preview.innerHTML='<h3>Ürün adı karşılaştırması (ilk 30 ürün)</h3><table><thead><tr><th>Mevcut ürün adı</th><th>Yeni SEO ürün adı</th><th>Karakter</th></tr></thead><tbody>'+titlePreviewRows.slice(0,30).map(x=>'<tr><td>'+esc(x.old)+'</td><td class="preview-title">'+esc(x.new)+'</td><td>'+x.new.length+'/100</td></tr>').join('')+'</tbody></table>'
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
 </script></body></html>
