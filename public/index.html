@@ -37,6 +37,36 @@
 .op-note{background:#fff8e8;border:1px solid #f3e4bc;border-radius:9px;padding:12px;font-size:12px;line-height:1.5;color:#6f5720}
 @media(max-width:700px){.op-upload-grid{grid-template-columns:1fr}.op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.app-tabs{position:sticky;top:0;z-index:5}.app-tab{font-size:12px;padding:11px 7px}}
 
+
+/* Fırsat Bulucu: geniş ekranda alanı verimli kullan, tabloları ekrana sığdır */
+body:has(#opportunityPanel:not([hidden])){padding:14px 12px}
+body:has(#opportunityPanel:not([hidden])) .wrap{max-width:1600px}
+body:has(#opportunityPanel:not([hidden])) .head{margin-bottom:12px}
+body:has(#opportunityPanel:not([hidden])) .head h1{font-size:22px}
+body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
+#opportunityPanel .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#opportunityPanel textarea{min-height:76px;padding:8px;font-size:12px}
+#opportunityPanel input{padding:8px;font-size:13px}
+#opportunityPanel .op-main-table table{width:100%;min-width:0;table-layout:fixed;font-size:11px}
+#opportunityPanel .op-main-table th,#opportunityPanel .op-main-table td{padding:7px 6px;overflow-wrap:anywhere;word-break:break-word}
+#opportunityPanel .op-main-table th:nth-child(1){width:18%}
+#opportunityPanel .op-main-table th:nth-child(2){width:13%}
+#opportunityPanel .op-main-table th:nth-child(3){width:8%}
+#opportunityPanel .op-main-table th:nth-child(4){width:8%}
+#opportunityPanel .op-main-table th:nth-child(5){width:7%}
+#opportunityPanel .op-main-table th:nth-child(6){width:12%}
+#opportunityPanel .op-main-table th:nth-child(7){width:16%}
+#opportunityPanel .op-main-table th:nth-child(8){width:18%}
+#opportunityPanel .op-main-table td small{font-size:10px;line-height:1.35}
+#opportunityPanel .op-main-table a,#opportunityPanel #opExpansion a{font-weight:650;overflow-wrap:anywhere}
+#opportunityPanel .op-kpis{margin:10px 0;gap:8px}
+#opportunityPanel .op-kpi{padding:9px 11px}
+#opportunityPanel .op-kpi strong{font-size:20px}
+#opportunityPanel .op-table-wrap{margin-top:9px}
+#opportunityPanel #opExpansion table{min-width:760px;font-size:11px}
+@media(max-width:900px){#opportunityPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:780px}}
+@media(max-width:600px){body:has(#opportunityPanel:not([hidden])){padding:8px 6px}body:has(#opportunityPanel:not([hidden])) .panel{padding:10px}#opportunityPanel .grid{grid-template-columns:1fr}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:760px}}
+
 </style>
 </head>
 <body><main class="wrap">
@@ -88,7 +118,7 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
    <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>🔥 Fırsat</span></div>
   </div>
   <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Popüler / Yükselen İlanlar</b><span id="opResultsMeta" class="hint"></span></div>
-  <div class="op-table-wrap"><table><thead><tr><th>Ürün</th><th>Tam ürün kodu</th><th>Renk kodu</th><th>3 günde ekleme</th><th>24 sa görüntülenme</th><th>Yorum</th><th>Yükseliş ↓</th><th>Satıcı</th><th>Fiyat</th><th>Fırsat</th><th>Stok / Maliyet</th><th>Kâr / adet</th><th>Δ gün</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
+  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün kodu / renk</th><th>3 gün ekleme</th><th>Yükseliş</th><th>Satıcı</th><th>Fiyat / kâr</th><th>Stok / Δ</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
   <h3 style="font-size:15px;margin:22px 0 8px">Yanına Açılabilecekler</h3><div id="opExpansion" class="op-table-wrap"></div>
   <p class="hint">Yükseliş = 3 günlük ekleme ÷ (yorum + 10). 🔥 = Yükseliş en az 5 ve 3 günlük ekleme en az 150. Eksik metrikler tahmin edilmez, boş gösterilir. Kâr; satış fiyatı − komisyon − kargo − birim maliyet formülüdür.</p>
  </section>
