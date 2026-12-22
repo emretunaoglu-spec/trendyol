@@ -49,15 +49,14 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 #opportunityPanel input{padding:8px;font-size:13px}
 #opportunityPanel .op-main-table table{width:100%;min-width:0;table-layout:fixed;font-size:11px}
 #opportunityPanel .op-main-table th,#opportunityPanel .op-main-table td{padding:7px 6px;overflow-wrap:anywhere;word-break:break-word}
-#opportunityPanel .op-main-table th:nth-child(1){width:16%}
-#opportunityPanel .op-main-table th:nth-child(2){width:12%}
-#opportunityPanel .op-main-table th:nth-child(3){width:7%}
-#opportunityPanel .op-main-table th:nth-child(4){width:9%}
-#opportunityPanel .op-main-table th:nth-child(5){width:6%}
-#opportunityPanel .op-main-table th:nth-child(6){width:7%}
-#opportunityPanel .op-main-table th:nth-child(7){width:13%}
-#opportunityPanel .op-main-table th:nth-child(8){width:14%}
-#opportunityPanel .op-main-table th:nth-child(9){width:16%}
+#opportunityPanel .op-main-table th:nth-child(1){width:20%}
+#opportunityPanel .op-main-table th:nth-child(2){width:14%}
+#opportunityPanel .op-main-table th:nth-child(3){width:9%}
+#opportunityPanel .op-main-table th:nth-child(4){width:11%}
+#opportunityPanel .op-main-table th:nth-child(5){width:10%}
+#opportunityPanel .op-main-table th:nth-child(6){width:15%}
+#opportunityPanel .op-main-table th:nth-child(7){width:9%}
+#opportunityPanel .op-main-table th:nth-child(8){width:12%}
 #opportunityPanel .op-sort-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:12px;color:#687080}
 #opportunityPanel .op-sort-toolbar .op-sort-btn{padding:7px 10px;background:#eef1f5;color:#273142;border-radius:7px;font-size:12px;font-weight:650;white-space:normal;line-height:1.25;text-align:left}
 #opportunityPanel .op-main-table .op-sort-btn{padding:0;background:transparent;color:#273142;font-size:inherit;white-space:normal;line-height:1.25;text-align:left;border-radius:0}
@@ -102,28 +101,23 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
  <div class="field" style="margin-top:12px"><label for="opProductText">Ürün detay sayfası metinleri (isteğe bağlı)</label><textarea id="opProductText" rows="6" placeholder="Ürün sayfalarından kopyaladığın fiyat, yorum, son 24 saatte görüntülenme, satıcı sayısı ve model/renk kodu bilgilerini buraya ekle."></textarea></div>
  <h3 style="font-size:15px;margin:22px 0 10px">2. Stok ve kârlılık ayarları</h3>
  <div class="grid">
-  <div class="field"><label for="opStockCodes">Stoktaki model kodları (her satıra bir kod)</label><textarea id="opStockCodes" rows="5" placeholder="Örn. DV1234-001&#10;DV1234-002"></textarea></div>
   <div class="field"><label for="opQueries">Arama sorguları (isteğe bağlı, her satıra bir sorgu)</label><textarea id="opQueries" rows="5" placeholder="Örn. Nike Court Borough&#10;Adidas Samba"></textarea><span class="hint">Sorgular rapora not olarak eklenir; araç web'de otomatik arama yapmaz.</span></div>
   <div class="field"><label for="opCommission">Komisyon (%)</label><input id="opCommission" type="number" min="0" max="100" step="0.1" value="15"></div>
   <div class="field"><label for="opCargo">Kargo (TL)</label><input id="opCargo" type="number" min="0" step="0.01" value="60"></div>
   <div class="field"><label for="opCost">Birim maliyet (TL) – isteğe bağlı</label><input id="opCost" type="number" min="0" step="0.01" placeholder="Boş bırakılırsa kâr hesaplanmaz"></div>
   <div class="field"><label for="opMinAdds">Minimum 3 günlük ekleme</label><input id="opMinAdds" type="number" min="0" value="100"></div>
-  <div class="field"><label for="opMaxListings">Maksimum ilan sayısı</label><input id="opMaxListings" type="number" min="1" value="3"></div>
-  <div class="field"><label for="opMaxColors">Maksimum renk kodu</label><input id="opMaxColors" type="number" min="1" value="3"></div>
  </div>
- <label style="display:flex;gap:9px;align-items:center;margin:14px 0"><input id="opOnlyStock" type="checkbox" style="width:auto"> Sadece stok kodlarımla eşleşen ürünleri göster</label>
  <div class="actions"><button type="button" id="opAnalyze">Fırsatları bul</button><button type="button" class="secondary" id="opSaveSnapshot">Bugünü kaydet</button><button type="button" class="secondary" id="opCopy" disabled>Tabloyu kopyala</button><button type="button" class="secondary" id="opExport" disabled>Excel'e aktar</button></div>
  <div id="opStatus" class="status">Ham metinleri yapıştırıp Fırsatları bul düğmesine bas.</div>
  <section id="opResults" hidden>
   <div class="op-kpis">
    <div class="op-kpi"><strong id="opKpiFamilies">0</strong><span>Bulunan ilan</span></div>
-   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>Stok kodu eşleşmesi</span></div>
+   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>24 saat görüntülenme verisi</span></div>
    <div class="op-kpi"><strong id="opKpiCart">0</strong><span>Yükselen ilan</span></div>
    <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>🔥 Fırsat</span></div>
   </div>
-  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Popüler / Yükselen İlanlar</b><span id="opResultsMeta" class="hint"></span></div><div class="op-sort-toolbar"><span>Listeyi sırala:</span><button type="button" id="opViewsSortControl" class="op-sort-btn">24 saat görüntülenme: en yüksek önce ↓</button></div>
-  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün kodu / renk</th><th>3 gün ekleme</th><th><button type="button" id="opViewsSort" class="op-sort-btn">24 sa. görüntülenme ↓</button></th><th>Yükseliş</th><th>Satıcı</th><th>Fiyat / kâr</th><th>Stok / Δ</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
-  <h3 style="font-size:15px;margin:22px 0 8px">Yanına Açılabilecekler</h3><div id="opExpansion" class="op-table-wrap"></div>
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Popüler / Yükselen İlanlar</b><span id="opResultsMeta" class="hint"></span></div><div class="op-sort-toolbar"><span>Listeyi sırala:</span><button type="button" id="opViewsSortControl" class="op-sort-btn" onclick="sortOpportunityViews()">24 saat görüntülenme: en yüksek önce ↓</button></div>
+  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün kodu / renk</th><th>3 gün ekleme</th><th>24 sa. görüntülenme</th><th>Yükseliş</th><th>Fiyat / kâr</th><th>Δ ekleme</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
   <p class="hint">Yükseliş = 3 günlük ekleme ÷ (yorum + 10). 🔥 = Yükseliş en az 5 ve 3 günlük ekleme en az 150. Eksik metrikler tahmin edilmez, boş gösterilir. Kâr; satış fiyatı − komisyon − kargo − birim maliyet formülüdür.</p>
  </section>
 </section>
@@ -288,5 +282,16 @@ if(genderWarnings.size)warnings.push('Trendyol’un izin verdiği üç cinsiyet 
 out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi.\nBaşlık önizlemesinde ilk 30 ürün gösteriliyor.';
 const preview=$('titlePreview');preview.className='preview';preview.innerHTML='<h3>Ürün adı karşılaştırması (ilk 30 ürün)</h3><table><thead><tr><th>Mevcut ürün adı</th><th>Yeni SEO ürün adı</th><th>Karakter</th></tr></thead><tbody>'+titlePreviewRows.slice(0,30).map(x=>'<tr><td>'+esc(x.old)+'</td><td class="preview-title">'+esc(x.new)+'</td><td>'+x.new.length+'/100</td></tr>').join('')+'</tbody></table>'
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
-</script><script src="/opportunity.js?v=20261223-sortfix1" defer></script>
+</script><script>
+window.opViewsDescending=true;
+window.sortOpportunityViews=function(){
+ const body=document.getElementById('opResultsBody');if(!body)return;
+ const rows=Array.from(body.querySelectorAll('tr'));window.opViewsDescending=!window.opViewsDescending;
+ rows.sort((a,b)=>{const am=a.dataset.views==='',bm=b.dataset.views==='';if(am&&bm)return 0;if(am)return 1;if(bm)return -1;const av=Number(a.dataset.views),bv=Number(b.dataset.views);return window.opViewsDescending?bv-av:av-bv;});
+ rows.forEach(row=>body.appendChild(row));
+ const label=window.opViewsDescending?'24 saat görüntülenme: en yüksek önce ↓':'24 saat görüntülenme: en düşük önce ↑';
+ const btn=document.getElementById('opViewsSortControl');if(btn)btn.textContent=label;
+ const status=document.getElementById('opStatus');if(status)status.textContent='Sıralama değişti: '+label;
+};
+</script><script src="/opportunity.js?v=20261223-sortfix2" defer></script>
 </body></html>
