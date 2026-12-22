@@ -59,6 +59,38 @@ export default {
       }});
     }
     if (!(await validSession(request, secret))) return loginPage();
+    if (url.pathname === "/_api/trendyol-search" && request.method === "GET") {
+      const q = (url.searchParams.get("q") || "").trim();
+      const category = (url.searchParams.get("category") || "").trim();
+      if ((!q && !/^[a-z0-9-]+-c\\d+$/i.test(category)) || (q && category)) {
+        return Response.json({ error: "Geçerli arama kelimesi veya kategori bağlantısı gerekli." }, { status: 400 });
+      }
+      const api = new URL("https://apigw.trendyol.com/discovery-sfint-search-service/api/search/v1/products/");
+      api.searchParams.set("channelId", "1");
+      api.searchParams.set("culture", "tr-TR");
+      api.searchParams.set("pathModel", category || "sr");
+      if (q) api.searchParams.set("q", q);
+      try {
+        const upstream = await fetch(api.toString(), {
+          method: "GET",
+          redirect: "follow",
+          headers: {
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "Origin": "https://www.trendyol.com",
+            "Referer": category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q),
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+          }
+        });
+        const body = await upstream.text();
+        return new Response(body, {
+          status: upstream.status,
+          headers: { "Content-Type": upstream.headers.get("Content-Type") || "application/json; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      } catch (error) {
+        return Response.json({ error: "Trendyol servisine sunucu üzerinden erişilemedi.", detail: String(error) }, { status: 502 });
+      }
+    }
     const response = await env.ASSETS.fetch(request);
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", "private, no-store");
