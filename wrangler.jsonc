@@ -3,9 +3,6 @@
   "name": "trendyol",
   "main": "worker.js",
   "compatibility_date": "2026-12-22",
-  "secrets": {
-    "required": ["APP_PASSWORD"]
-  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
