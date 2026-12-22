@@ -144,25 +144,23 @@ async function fetchFromSearchUrl(){
  if(!/(^|\.)trendyol\.com$/i.test(page.hostname)){setStatus('Yalnızca trendyol.com bağlantıları kabul edilir.',true);return}
  const q=page.searchParams.get('q')||page.searchParams.get('query')||'';
  const slug=page.pathname.split('/').filter(Boolean).pop()||'';
- const isCategory=!q&&/-c\d+$/i.test(slug);
- if(!q&&!isCategory){setStatus('Bağlantıda arama kelimesi veya -c ile biten kategori kodu bulunamadı.',true);return}
- const params=new URLSearchParams({channelId:'1',pathModel:isCategory?slug:'sr'});
- if(q)params.set('q',q);
- const endpoint='https://apigw.trendyol.com/discovery-sfint-search-service/api/search/v1/products/?'+params.toString();
- setStatus(isCategory?'Trendyol kategori ürünleri isteniyor…':'Trendyol arama sonuçları isteniyor…');
+ const category=!q&&/-c\d+$/i.test(slug)?slug:'';
+ if(!q&&!category){setStatus('Bağlantıda arama kelimesi veya kategori kodu bulunamadı.',true);return}
+ const endpoint='/_api/trendyol-search?'+(category?'category='+encodeURIComponent(category):'q='+encodeURIComponent(q));
+ setStatus('Trendyol ürünleri güvenli sunucu bağlantısı üzerinden isteniyor…');
  const btn=$('opFetchUrl');if(btn)btn.disabled=true;
  try{
-  const response=await fetch(endpoint,{method:'GET',mode:'cors',credentials:'omit',headers:{'Accept':'application/json'}});
-  if(!response.ok)throw new Error('Trendyol servisi HTTP '+response.status+' yanıtı verdi.');
-  const data=await response.json();
+  const response=await fetch(endpoint,{method:'GET',credentials:'same-origin',headers:{'Accept':'application/json'}});
+  const rawBody=await response.text();
+  let data;try{data=JSON.parse(rawBody)}catch{throw new Error('Sunucu JSON yerine farklı bir yanıt döndürdü (HTTP '+response.status+').')}
+  if(!response.ok)throw new Error(data.detail||data.error||('HTTP '+response.status));
   const found=parseJsonPayload(JSON.stringify(data));
   if(!found.length)throw new Error('Trendyol yanıtı geldi ancak ürün alanları tanınamadı. API yanıt yapısını incelememiz gerekiyor.');
   $('opJsonText').value=JSON.stringify(data,null,2);
-  results=enrich(found);
-  render();
-  setStatus(found.length+' ürün '+(isCategory?'kategori':'arama')+' bağlantısından alındı. Favori ve ek istatistikler ayrıca gerekebilir.');
+  results=enrich(found);render();
+  setStatus(found.length+' ürün '+(category?'kategori':'arama')+' bağlantısından alındı.');
  }catch(e){
-  setStatus('Otomatik erişim başarısız: '+String(e?.message||e)+' Tarayıcı CORS veya Trendyol erişim kısıtlaması olabilir. JSON içe aktarma seçeneği duruyor.',true);
+  setStatus('Sunucu üzerinden otomatik erişim başarısız: '+String(e?.message||e)+' Bu kez CORS değil, sunucu/Trendyol yanıtını kontrol edeceğiz.',true);
  }finally{if(btn)btn.disabled=false}
 }
 function init(){
