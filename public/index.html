@@ -61,12 +61,10 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 #opportunityPanel .op-sort-toolbar .op-sort-btn{padding:7px 10px;background:#eef1f5;color:#273142;border-radius:7px;font-size:12px;font-weight:650;white-space:normal;line-height:1.25;text-align:left}
 #opportunityPanel .op-main-table .op-sort-btn{padding:0;background:transparent;color:#273142;font-size:inherit;white-space:normal;line-height:1.25;text-align:left;border-radius:0}
 #opportunityPanel .op-main-table td small{font-size:10px;line-height:1.35}
-#opportunityPanel .op-main-table a,#opportunityPanel #opExpansion a{font-weight:650;overflow-wrap:anywhere}
-#opportunityPanel .op-kpis{margin:10px 0;gap:8px}
+#opportunityPanel .op-main-table a,#opportunityPanel .op-kpis{margin:10px 0;gap:8px}
 #opportunityPanel .op-kpi{padding:9px 11px}
 #opportunityPanel .op-kpi strong{font-size:20px}
 #opportunityPanel .op-table-wrap{margin-top:9px}
-#opportunityPanel #opExpansion table{min-width:760px;font-size:11px}
 @media(max-width:900px){#opportunityPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:780px}}
 @media(max-width:600px){body:has(#opportunityPanel:not([hidden])){padding:8px 6px}body:has(#opportunityPanel:not([hidden])) .panel{padding:10px}#opportunityPanel .grid{grid-template-columns:1fr}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:760px}}
 
@@ -283,7 +281,7 @@ out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '
 const preview=$('titlePreview');preview.className='preview';preview.innerHTML='<h3>Ürün adı karşılaştırması (ilk 30 ürün)</h3><table><thead><tr><th>Mevcut ürün adı</th><th>Yeni SEO ürün adı</th><th>Karakter</th></tr></thead><tbody>'+titlePreviewRows.slice(0,30).map(x=>'<tr><td>'+esc(x.old)+'</td><td class="preview-title">'+esc(x.new)+'</td><td>'+x.new.length+'/100</td></tr>').join('')+'</tbody></table>'
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
 </script><script>
-window.opViewsDescending=true;
+window.opViewsDescending=false;
 window.sortOpportunityViews=function(){
  const body=document.getElementById('opResultsBody');if(!body)return;
  const rows=Array.from(body.querySelectorAll('tr'));window.opViewsDescending=!window.opViewsDescending;
