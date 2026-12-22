@@ -98,7 +98,7 @@ function render(){
  $('opResultsBody').innerHTML=rows.map(p=>{
   const link=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):(p.productId?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.productId):'');
   const labels=p.labels?.length?p.labels.slice(0,2).join(' · '):'';
-  return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(labels)+'</small></td><td>'+esc(p.productId||p.code||'—')+'</td><td>—</td><td>—</td><td>'+(p.favoriteDisplay?esc(p.favoriteDisplay):'—')+'</td><td>'+(p.rating===null?'—':p.rating.toFixed(2))+' <small>'+(p.comments??0)+' yorum</small></td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(link?'<a target="_blank" rel="noopener" href="'+esc(link)+'">Ürünü aç ↗</a>':'—')+'</td></tr>';
+  return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(labels)+'</small></td><td>'+esc(p.productId||p.code||'—')+'</td><td>—</td><td>—</td><td>'+(p.favoriteDisplay?esc(p.favoriteDisplay):'—')+'</td><td>'+(p.rating===null||p.rating===undefined||!Number.isFinite(Number(p.rating))?'—':Number(p.rating).toFixed(2))+' <small>'+(p.comments??0)+' yorum</small></td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(link?'<a target="_blank" rel="noopener" href="'+esc(link)+'">Ürünü aç ↗</a>':'—')+'</td></tr>';
  }).join('');
  $('opResults').hidden=false;$('opCopy').disabled=!rows.length;$('opExport').disabled=!rows.length;
 }
