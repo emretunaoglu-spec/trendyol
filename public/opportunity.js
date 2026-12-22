@@ -59,10 +59,12 @@ function enrich(items,stock){
  }).filter(p=>!only||p.exact).sort((a,b)=>(b.rise??-1)-(a.rise??-1));
 }
 let results=[];
+let sortKey='rise',sortDirection=-1;
 function render(){
- const rows=results;$('opKpiFamilies').textContent=rows.length;$('opKpiMissing').textContent=rows.filter(x=>x.exact||x.related.length).length;$('opKpiCart').textContent=rows.filter(x=>x.rise!==null&&x.rise>=5).length;$('opKpiHigh').textContent=rows.filter(x=>x.hot).length;
+ const rows=results;
+ const displayRows=[...rows].sort((a,b)=>{const av=a[sortKey],bv=b[sortKey];if(av===null||av===undefined)return 1;if(bv===null||bv===undefined)return -1;return (Number(av)-Number(bv))*sortDirection;});$('opKpiFamilies').textContent=rows.length;$('opKpiMissing').textContent=rows.filter(x=>x.exact||x.related.length).length;$('opKpiCart').textContent=rows.filter(x=>x.rise!==null&&x.rise>=5).length;$('opKpiHigh').textContent=rows.filter(x=>x.hot).length;
  $('opResultsMeta').textContent=rows.length+' ilan bulundu · '+rows.filter(x=>x.eligible).length+' filtreyi geçti';
- $('opResultsBody').innerHTML=rows.map(p=>{const codeLink=p.code?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.code):'';return '<tr><td><b>'+esc(p.name)+'</b><small>24 sa: '+(p.views??'—')+' görüntülenme · '+(p.comments??0)+' yorum</small></td><td><b>'+esc(p.code||'Kod bulunamadı')+'</b><small>'+esc(p.colorCode||'Renk kodu yok')+'</small></td><td>'+(p.adds??'—')+'</td><td><b>'+(p.rise===null?'—':p.rise.toFixed(2))+'</b>'+(p.hot?' 🔥':'')+'</td><td>'+(p.sellers??'—')+'</td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td><small>'+(p.exact?'Stok kodu eşleşti':p.related.length?'Aynı ailede '+p.related.length+' kod':'Stok eşleşmesi yok')+'</small><small>'+(p.delta?'Δ ekleme: '+(p.delta.adds??'—'):'İlk kayıt')+'</small></td><td>'+(codeLink?'<a target="_blank" rel="noopener" href="'+codeLink+'">Trendyol’da kodu ara ↗</a>':'<span>Kod olmadığı için bağlantı üretilemedi</span>')+'</td></tr>'}).join('');
+ $('opResultsBody').innerHTML=displayRows.map(p=>{const codeLink=p.code?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.code):'';return '<tr><td><b>'+esc(p.name)+'</b><small>'+ (p.comments??0)+' yorum</small></td><td><b>'+esc(p.code||'Kod bulunamadı')+'</b><small>'+esc(p.colorCode||'Renk kodu yok')+'</small></td><td>'+(p.adds??'—')+'</td><td>'+(p.views??'—')+'</td><td><b>'+(p.rise===null?'—':p.rise.toFixed(2))+'</b>'+(p.hot?' 🔥':'')+'</td><td>'+(p.sellers??'—')+'</td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td><small>'+(p.exact?'Stok kodu eşleşti':p.related.length?'Aynı ailede '+p.related.length+' kod':'Stok eşleşmesi yok')+'</small><small>'+(p.delta?'Δ ekleme: '+(p.delta.adds??'—'):'İlk kayıt')+'</small></td><td>'+(codeLink?'<a target="_blank" rel="noopener" href="'+codeLink+'">Trendyol’da kodu ara ↗</a>':'<span>Kod olmadığı için bağlantı üretilemedi</span>')+'</td></tr>'}).join('');
  const expansions=[];
  for(const p of rows.filter(x=>x.eligible)){
   const fam=p.code?familyCode(p.code):'';
@@ -109,7 +111,7 @@ async function exportXlsx(){
 function init(){
  const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];
  tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları ve stok kodu fırsatlarını çıkar.'}));
- $('opAnalyze').addEventListener('click',analyze);$('opSaveSnapshot').addEventListener('click',saveSnapshot);$('opCopy').addEventListener('click',copyTable);$('opExport').addEventListener('click',exportXlsx);
+ $('opAnalyze').addEventListener('click',analyze);$('opViewsSort').addEventListener('click',()=>{if(sortKey==='views')sortDirection*=-1;else{sortKey='views';sortDirection=-1;} $('opViewsSort').textContent='24 sa. görüntülenme '+(sortDirection===-1?'↓':'↑');render();});$('opSaveSnapshot').addEventListener('click',saveSnapshot);$('opCopy').addEventListener('click',copyTable);$('opExport').addEventListener('click',exportXlsx);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
