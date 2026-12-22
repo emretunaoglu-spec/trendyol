@@ -37,16 +37,51 @@ function parseText(raw){
  }
  return found;
 }
-function dedupe(items){const m=new Map();for(const p of items){const k=norm(p.code||p.name);if(!m.has(k))m.set(k,p);else{const q=m.get(k);for(const key of ['adds','views','comments','price'])if(q[key]===null&&p[key]!==null)q[key]=p[key];if(q.name==='Ürün adı bulunamadı'&&p.name)q.name=p.name}}return [...m.values()]}
+function dedupe(items){const m=new Map();for(const p of items){const k=norm(p.productId||p.code||p.name);if(!m.has(k))m.set(k,p);else{const q=m.get(k);for(const key of ['adds','views','comments','price','rating','favorite'])if((q[key]===null||q[key]===undefined||q[key]==='')&&p[key]!==null&&p[key]!==undefined)q[key]=p[key];for(const key of ['favoriteDisplay','url','image'])if(!q[key]&&p[key])q[key]=p[key];if(p.labels?.length)q.labels=[...new Set([...(q.labels||[]),...p.labels])];if(q.name==='Ürün adı bulunamadı'&&p.name)q.name=p.name}}return [...m.values()]}
 function seo(name,code,color){let base=clean(name).replace(codeRx,' ').replace(/\s+/g,' ').trim();let t=[base,color].filter(Boolean).join(' ');if(!/ayakkab|sneaker|koşu|spor|bot/i.test(t))t+=' Spor Ayakkabı';return t.slice(0,100).trim()}
+
+function parseJsonPayload(raw){
+ if(!raw.trim())return [];
+ let root;try{root=JSON.parse(raw)}catch(e){throw new Error('JSON alanındaki veri geçerli JSON değil. Yanıtın tamamını, başından sonuna kadar yapıştır.')}
+ const byId=new Map(),social={};
+ function walk(node){
+  if(!node||typeof node!=='object')return;
+  if(Array.isArray(node)){node.forEach(walk);return;}
+  if(node.socialProofs&&typeof node.socialProofs==='object')Object.assign(social,node.socialProofs);
+  if(node.data&&node.data.socialProofs&&typeof node.data.socialProofs==='object')Object.assign(social,node.data.socialProofs);
+  const id=node.id??node.productId;
+  const name=node.name??node.title;
+  if(id!==undefined&&name&&((node.price&&typeof node.price==='object')||node.url||node.image||node.ratingScore)){
+   const key=String(id);
+   const priceObj=node.price&&typeof node.price==='object'?node.price:{};
+   const price=num(priceObj.current??priceObj.discountedPrice??node.currentPrice??node.price);
+   const rating=node.ratingScore?.averageRating??node.averageRating??node.rating??null;
+   const comments=node.ratingScore?.commentCount??node.commentCount??node.reviewCount??0;
+   const labels=[...(Array.isArray(node.labels)?node.labels:[]),...(Array.isArray(node.topLabels)?node.topLabels:[])].map(x=>typeof x==='string'?x:(x?.displayName??x?.name??x?.text??'')).filter(Boolean);
+   byId.set(key,{name:clean(name),code:'',colorCode:'',productId:key,url:node.url||node.productUrl||'',image:node.image||node.bigImage||'',price,adds:null,views:null,comments:Number(comments)||0,rating:rating===null?null:Number(rating),favorite:null,favoriteDisplay:'',labels:[...new Set(labels)],rawJson:true});
+  }
+  Object.values(node).forEach(v=>{if(v&&typeof v==='object')walk(v)});
+ }
+ walk(root);
+ const socialMap={...social};
+ function findSocial(n){if(!n||typeof n!=='object')return;if(n.socialProofs&&typeof n.socialProofs==='object')Object.assign(socialMap,n.socialProofs);if(n.data?.socialProofs)Object.assign(socialMap,n.data.socialProofs);Object.values(n).forEach(v=>{if(v&&typeof v==='object')findSocial(v)})}
+ findSocial(root);
+ for(const [id,p] of byId){
+  const proofs=socialMap[id]||[];
+  const fav=Array.isArray(proofs).find(x=>/favoritecount/i.test(x?.key||''));
+  if(fav){p.favoriteDisplay=String(fav.value??'');p.favorite=num(fav.value);}
+ }
+ return [...byId.values()];
+}
+
 function enrich(items){
- const minAdds=Math.max(0,Number($('opMinAdds').value)||0);
+ const minAdds=0;
  const comm=(Number($('opCommission').value)||0)/100,cargo=Number($('opCargo').value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
  const snapshot=JSON.parse(localStorage.getItem('ty_finder_snapshot')||'{}');
  return items.map(p=>{
-  const rise=p.adds===null?null:p.adds/(Math.max(0,p.comments??0)+10),hot=rise!==null&&rise>=5&&p.adds>=150;
-  const eligible=p.adds===null||p.adds>=minAdds,profit=p.price===null||cost===null?null:p.price-p.price*comm-cargo-cost;
-  const key=norm(p.code||p.name),prev=snapshot[key];
+  const rise=null,hot=false;
+  const eligible=true,profit=p.price===null||cost===null?null:p.price-p.price*comm-cargo-cost;
+  const key=norm(p.productId||p.code||p.name),prev=snapshot[key];
   const delta=prev?{adds:p.adds!==null&&prev.adds!==null?p.adds-prev.adds:null,price:p.price!==null&&prev.price!==null?p.price-prev.price:null}:null;
   return {...p,rise,hot,eligible,profit,costMissing:cost===null,delta};
  }).sort((a,b)=>(b.rise??-1)-(a.rise??-1));
@@ -54,40 +89,47 @@ function enrich(items){
 let results=[];
 let sortKey='rise',sortDirection=-1;
 function render(){
- const rows=results,displayRows=[...rows].sort((a,b)=>{const av=a[sortKey],bv=b[sortKey];if(av===null||av===undefined)return 1;if(bv===null||bv===undefined)return -1;return (Number(av)-Number(bv))*sortDirection;});
- $('opKpiFamilies').textContent=rows.length;$('opKpiMissing').textContent=rows.filter(x=>x.views!==null).length;
- $('opKpiCart').textContent=rows.filter(x=>x.rise!==null&&x.rise>=5).length;$('opKpiHigh').textContent=rows.filter(x=>x.hot).length;
- $('opResultsMeta').textContent=rows.length+' ilan bulundu · '+rows.filter(x=>x.eligible).length+' filtreyi geçti';
- $('opResultsBody').innerHTML=displayRows.map(p=>{
-  const link=p.code?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.code):'';
-  return '<tr data-views="'+(p.views??'')+'"><td><b>'+esc(p.name)+'</b><small>'+(p.comments??0)+' yorum</small></td><td><b>'+esc(p.code||'Kod bulunamadı')+'</b><small>'+esc(p.colorCode||'Renk kodu yok')+'</small></td><td>'+(p.adds??'—')+'</td><td>'+(p.views??'—')+'</td><td><b>'+(p.rise===null?'—':p.rise.toFixed(2))+'</b>'+(p.hot?' 🔥':'')+'</td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(p.delta?'Δ ekleme: '+(p.delta.adds??'—'):'İlk kayıt')+'</td><td>'+(link?'<a target="_blank" rel="noopener" href="'+link+'">Trendyol’da kodu ara ↗</a>':'<span>Kod olmadığı için bağlantı üretilemedi</span>')+'</td></tr>';
+ const rows=results;
+ $('opKpiFamilies').textContent=rows.length;
+ $('opKpiMissing').textContent=rows.filter(x=>x.favoriteDisplay).length;
+ $('opKpiCart').textContent=rows.filter(x=>x.views!==null).length;
+ $('opKpiHigh').textContent=rows.filter(x=>x.adds!==null).length;
+ $('opResultsMeta').textContent=rows.length+' ürün bulundu · '+rows.filter(x=>x.price!==null).length+' üründe fiyat mevcut';
+ $('opResultsBody').innerHTML=rows.map(p=>{
+  const link=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):(p.productId?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.productId):'');
+  const labels=p.labels?.length?p.labels.slice(0,2).join(' · '):'';
+  return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(labels)+'</small></td><td>'+esc(p.productId||p.code||'—')+'</td><td>—</td><td>—</td><td>'+(p.favoriteDisplay?esc(p.favoriteDisplay):'—')+'</td><td>'+(p.rating===null?'—':p.rating.toFixed(2))+' <small>'+(p.comments??0)+' yorum</small></td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(link?'<a target="_blank" rel="noopener" href="'+esc(link)+'">Ürünü aç ↗</a>':'—')+'</td></tr>';
  }).join('');
  $('opResults').hidden=false;$('opCopy').disabled=!rows.length;$('opExport').disabled=!rows.length;
 }
 function saveSnapshot(){
- const raw=[...parseText($('opSearchText').value),...parseText($('opProductText').value)],items=dedupe(raw),snap={};
- for(const p of items)snap[norm(p.code||p.name)]={adds:p.adds,price:p.price,at:new Date().toISOString()};
+ const raw=[...parseJsonPayload($('opJsonText').value),...parseJsonPayload($('opSocialJsonText').value),...parseText($('opSearchText').value),...parseText($('opProductText').value)],items=dedupe(raw),snap={};
+ for(const p of items)snap[norm(p.productId||p.code||p.name)]={adds:p.adds,price:p.price,at:new Date().toISOString()};
  localStorage.setItem('ty_finder_snapshot',JSON.stringify(snap));setStatus(items.length+' ilan için bugünkü değerler kaydedildi. Sonraki kayıtta Δ farkları gösterilecek.');
 }
 function setStatus(s,err=false){$('opStatus').textContent=s;$('opStatus').style.color=err?'#b42318':'#596273'}
 function analyze(){
- const raw=[...parseText($('opSearchText').value),...parseText($('opProductText').value)];
- if(!raw.length){setStatus('Yapıştırılan metinde ürün/ilan bilgisi ayırt edilemedi. Ürün kartı metinlerini veya ürün detay metnini ekle.',true);return}
- results=enrich(dedupe(raw));
- if(!results.length){setStatus('Minimum 3 günlük ekleme eşiğine uyan ilan bulunamadı. Eşiği kontrol et.',true);return}
- render();setStatus(results.length+' ilan ayrıştırıldı. '+results.filter(x=>x.hot).length+' ilan 🔥 kriterini karşıladı. Eksik bilgiler tahmin edilmedi.');
+ try{
+  const jsonItems=[...parseJsonPayload($('opJsonText').value),...parseJsonPayload($('opSocialJsonText').value)];
+  const textItems=[...parseText($('opSearchText').value),...parseText($('opProductText').value)];
+  const all=dedupe([...jsonItems,...textItems]);
+  if(!all.length){setStatus('Henüz ürün JSON verisi veya ayrıştırılabilir metin yok.',true);return}
+  results=enrich(all);
+  render();
+  setStatus(results.length+' ürün işlendi. Fiyat, puan, yorum ve bulunan favori bilgileri gösteriliyor. 24 saat görüntülenme ve 3 günlük sepete ekleme verileri henüz bulunmadığı için boş bırakıldı.');
+ }catch(e){setStatus(e.message||String(e),true)}
 }
 function copyTable(){
- const headers=['Ürün','Tam ürün kodu','Renk kodu','3 günde ekleme','24 sa görüntülenme','Yorum','Yükseliş','Fiyat','Fırsat','Kâr/adet','Δ ekleme','Δ fiyat','Trendyol kod arama bağlantısı'];
- const rows=results.map(p=>[p.name,p.code,p.colorCode,p.adds,p.views,p.comments,p.rise===null?'':p.rise.toFixed(2),p.price,p.hot?'🔥':p.eligible?'Uygun':'Filtre dışı',p.profit===null?'Maliyet gir':p.profit,p.delta?.adds,p.delta?.price,p.code?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.code):'']);
+ const headers=['Ürün','Ürün ID','3 gün sepete ekleme','24 saat görüntülenme','Favori','Puan','Yorum','Fiyat TL','Tahmini Kâr TL','Ürün bağlantısı'];
+ const rows=results.map(p=>[p.name,p.productId||p.code,'—','—',p.favoriteDisplay,p.rating??'',p.comments??0,p.price??'',p.profit===null?'Maliyet gir':p.profit,p.url||'']);
  const t=[headers,...rows].map(r=>r.map(x=>String(x??'')).join('\\t')).join('\\n');
  navigator.clipboard.writeText(t).then(()=>setStatus('Tablo panoya kopyalandı.')).catch(()=>setStatus('Tarayıcı pano erişimini engelledi; Excel aktarımını kullan.',true));
 }
 async function exportXlsx(){
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Fırsat İlanlar');
  const commission=Number($('opCommission').value)||0,cargo=Number($('opCargo').value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
- ws.addRow(['Ürün','Tam Ürün Kodu','Renk Kodu','3 Günlük Ekleme','24 Saat Görüntülenme','Yorum','Yükseliş','Fiyat TL','🔥','Komisyon %','Kargo TL','Birim Maliyet TL','Tahmini Kâr TL','Δ Ekleme','Δ Fiyat','Filtre Durumu','Arama Sorguları','Trendyol Kod Arama Bağlantısı']);
- for(const p of results)ws.addRow([p.name,p.code,p.colorCode,p.adds,p.views,p.comments,p.rise,p.price,p.hot?'🔥':'',commission,cargo,cost,p.profit,p.delta?.adds,p.delta?.price,p.eligible?'Uygun':'Filtre dışı',$('opQueries').value,p.code?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.code):'']);
+ ws.addRow(['Ürün','Ürün ID','3 Günlük Sepete Ekleme','24 Saat Görüntülenme','Favori','Puan','Yorum','Fiyat TL','Tahmini Kâr TL','Komisyon %','Kargo TL','Birim Maliyet TL','Arama Sorguları','Ürün Bağlantısı']);
+ for(const p of results)ws.addRow([p.name,p.productId||p.code,'—','—',p.favoriteDisplay,p.rating??'',p.comments??0,p.price??'',p.profit,commission,cargo,cost,$('opQueries').value,p.url||'']);
  ws.views=[{state:'frozen',ySplit:1}];ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF25364A'}};ws.columns.forEach(c=>c.width=24);ws.autoFilter={from:{row:1,column:1},to:{row:1,column:ws.columnCount}};
  const buf=await wb.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),el=document.createElement('a');el.href=url;el.download='Trendyol_Firsat_Bulucu.xlsx';el.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
