@@ -32,9 +32,10 @@ function identity(p){return p.model?'m:'+norm(p.brand)+'|'+norm(p.model):p.barco
 function variant(p){return [norm(p.color),norm(p.size)].filter(Boolean).join('|')}
 function percentile(values,v){if(!values.length)return 0;const sorted=[...values].sort((a,b)=>a-b);return sorted.filter(x=>x<=v).length/sorted.length}
 function analyze(perf,store,supplier){
- const storeByBarcode=new Set(store.rows.map(x=>norm(x.barcode)).filter(Boolean)),storeByVariant=new Set(store.rows.map(x=>identity(x)+'|'+variant(x))),supplyByFamily=new Map();
+ const storeByBarcode=new Map(store.rows.filter(x=>norm(x.barcode)).map(x=>[norm(x.barcode),x])),storeByName=new Map(store.rows.filter(x=>norm(x.name)).map(x=>[norm(x.name),x])),storeByVariant=new Set(store.rows.map(x=>identity(x)+'|'+variant(x))),supplyByFamily=new Map();
  for(const p of supplier.rows){const k=identity(p);if(!supplyByFamily.has(k))supplyByFamily.set(k,[]);supplyByFamily.get(k).push(p)}
- const groups=new Map();for(const p of perf.rows){const k=identity(p);if(!groups.has(k))groups.set(k,{key:k,items:[],name:p.name,brand:p.brand,model:p.model,views:0,carts:0,orders:0,sales:0,favorites:0});const g=groups.get(k);g.items.push(p);g.views+=p.views;g.carts+=p.carts;g.orders+=p.orders;g.sales+=p.sales;g.favorites+=p.favorites;if(!g.name&&p.name)g.name=p.name}
+ const enrichedPerf=perf.rows.map(p=>{const m=storeByBarcode.get(norm(p.barcode))||storeByName.get(norm(p.name));return {...p,model:p.model||m?.model||'',brand:p.brand||m?.brand||'',color:p.color||m?.color||'',size:p.size||m?.size||''}});
+ const groups=new Map();for(const p of enrichedPerf){const k=identity(p);if(!groups.has(k))groups.set(k,{key:k,items:[],name:p.name,brand:p.brand,model:p.model,views:0,carts:0,orders:0,sales:0,favorites:0});const g=groups.get(k);g.items.push(p);g.views+=p.views;g.carts+=p.carts;g.orders+=p.orders;g.sales+=p.sales;g.favorites+=p.favorites;if(!g.name&&p.name)g.name=p.name}
  const viewValues=[...groups.values()].map(x=>x.views),cartValues=[...groups.values()].map(x=>x.carts),result=[];
  for(const g of groups.values()){
   const cartRate=g.views?g.carts/g.views:0,orderRate=g.carts?g.orders/g.carts:0,gap=Math.max(0,g.carts-g.orders),familySupply=supplyByFamily.get(g.key)||[];
