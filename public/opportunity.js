@@ -2,73 +2,114 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const norm=s=>String(s??'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[ıİ]/g,'i').replace(/[^a-z0-9]/g,'');
-const aliases={
- name:['urunadi','urunismi','productname','producttitle','urun','urunbasligi','baslik'],
- barcode:['barkod','barcode','ean','gtin','urunbarkodu'],
- model:['modelkodu','modelcode','modelno','model','stokmodelkodu','modelnumarasi'],
- brand:['marka','brand'],
- color:['renk','renkadi','color','webcolor'],
- size:['beden','numara','size','varyant'],
- stock:['stok','stokadedi','stokmiktari','quantity','availablequantity','mevcutstok'],
- price:['satisfiyati','fiyat','price','urunfiyati','listefiyati'],
- views:['goruntulenme','goruntuleme','goruntulenmesayisi','urungoruntulenme','urunziyaret','ziyaret','views','productviews','impression'],
- carts:['sepeteeklenme','sepeteeklenmesayisi','sepeteeklemeadedi','sepeteeklenenurunadedi','sepeteeklenen','sepeteekleme','sepetadedi','addtocart','cartadditions','carts'],
- orders:['brutsiparis','brutsiparisadedi','brutsiparismiktari','siparissayisi','siparismiktari','siparis','siparisadedi','siparisadet','orders','ordercount','grossorders'],
- sales:['satisadedi','satilanadet','netsatis','sales','unitssold'],
- favorites:['favori','favorisayisi','favoriyeeklenme','favoriyeeklenmesayisi','favorites']
-};
-const numeric=v=>{if(typeof v==='number')return v;let s=String(v??'').trim().replace(/\s/g,'');if(!s)return 0;if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');else s=s.replace(',','.');const n=Number(s.replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:0};
-const val=(row,map,key)=>map[key]===undefined?'':row[map[key]];
 const clean=s=>String(s??'').replace(/\s+/g,' ').trim();
-function mapHeaders(headers){const n=headers.map(norm),map={};for(const [key,opts] of Object.entries(aliases)){for(let i=0;i<n.length;i++){if(opts.some(o=>n[i]===norm(o)||n[i].includes(norm(o))&&norm(o).length>5)){map[key]=i;break}}}return map}
-async function readSheet(file){
- const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());let best=null;
- for(const ws of wb.worksheets)for(let r=1;r<=Math.min(ws.rowCount,25);r++){const headers=ws.getRow(r).values.slice(1).map(clean),map=mapHeaders(headers);const score=Object.keys(map).length+(map.barcode!==undefined?3:0)+(map.model!==undefined?3:0)+(map.views!==undefined?2:0)+(map.carts!==undefined?2:0);if(!best||score>best.score)best={ws,headerRow:r,headers,map,score}}
- if(!best||best.score<2)throw new Error(file.name+' dosyasında tanınabilir sütun başlığı bulunamadı.');
- const rows=[];for(let r=best.headerRow+1;r<=best.ws.rowCount;r++){const cells=best.ws.getRow(r).values.slice(1);if(cells.every(x=>x===null||x===undefined||String(x).trim()===''))continue;const o={};for(const k of Object.keys(aliases))o[k]=val(cells,best.map,k);for(const k of ['views','carts','orders','sales','favorites','stock','price'])o[k]=numeric(o[k]);for(const k of ['name','barcode','model','brand','color','size'])o[k]=clean(o[k]);o._row=r;if(o.name||o.barcode||o.model)rows.push(o)}
- return {rows,headers:best.headers,map:best.map,sheet:best.ws.name,headerRow:best.headerRow,file:file.name};
-}
-function identity(p){return p.model?'m:'+norm(p.brand)+'|'+norm(p.model):p.barcode?'b:'+norm(p.barcode):'n:'+norm(p.brand)+'|'+norm(p.name).replace(/\d{5,}/g,'')}
-function variant(p){return [norm(p.color),norm(p.size)].filter(Boolean).join('|')}
-function percentile(values,v){if(!values.length)return 0;const sorted=[...values].sort((a,b)=>a-b);return sorted.filter(x=>x<=v).length/sorted.length}
-function analyze(perf,store,supplier){
- const storeByBarcode=new Map(store.rows.filter(x=>norm(x.barcode)).map(x=>[norm(x.barcode),x])),storeByName=new Map(store.rows.filter(x=>norm(x.name)).map(x=>[norm(x.name),x])),storeByVariant=new Set(store.rows.map(x=>identity(x)+'|'+variant(x))),supplyByFamily=new Map();
- for(const p of supplier.rows){const k=identity(p);if(!supplyByFamily.has(k))supplyByFamily.set(k,[]);supplyByFamily.get(k).push(p)}
- const enrichedPerf=perf.rows.map(p=>{const m=storeByBarcode.get(norm(p.barcode))||storeByName.get(norm(p.name));return {...p,model:p.model||m?.model||'',brand:p.brand||m?.brand||'',color:p.color||m?.color||'',size:p.size||m?.size||''}});
- const groups=new Map();for(const p of enrichedPerf){const k=identity(p);if(!groups.has(k))groups.set(k,{key:k,items:[],name:p.name,brand:p.brand,model:p.model,views:0,carts:0,orders:0,sales:0,favorites:0});const g=groups.get(k);g.items.push(p);g.views+=p.views;g.carts+=p.carts;g.orders+=p.orders;g.sales+=p.sales;g.favorites+=p.favorites;if(!g.name&&p.name)g.name=p.name}
- const viewValues=[...groups.values()].map(x=>x.views),cartValues=[...groups.values()].map(x=>x.carts),result=[];
- for(const g of groups.values()){
-  const cartRate=g.views?g.carts/g.views:0,orderRate=g.carts?g.orders/g.carts:0,gap=Math.max(0,g.carts-g.orders),familySupply=supplyByFamily.get(g.key)||[];
-  const missing=familySupply.filter(p=>!storeByBarcode.has(norm(p.barcode))&&!storeByVariant.has(identity(p)+'|'+variant(p))),stocked=missing.filter(p=>p.stock>0);
-  const demand=percentile(viewValues,g.views)*.45+percentile(cartValues,g.carts)*.55,gapScore=g.carts?Math.min(1,gap/Math.max(5,g.carts))*(g.carts>=5?1:.35):0,variantScore=familySupply.length?Math.min(1,missing.length/Math.max(1,familySupply.length)):0,stockScore=missing.length?Math.min(1,stocked.length/Math.max(1,missing.length)):0,confidence=g.model?1:g.items.some(x=>x.barcode)?.75:.45;
-  const score=Math.round(100*(.25*demand+.25*gapScore+.25*variantScore+.15*stockScore+.10*confidence)),reasons=[];
-  if(g.carts>=5&&orderRate<.25)reasons.push('Sepet ilgisi siparişe zayıf dönüşüyor');if(missing.length)reasons.push(missing.length+' tedarikçi varyantı mağaza listesinde bulunamadı');if(stocked.length)reasons.push(stocked.length+' eksik varyantta kaynak stok mevcut');if(g.views>=20&&cartRate<.01)reasons.push('Görüntülenme var, sepete ekleme düşük');if(!familySupply.length)reasons.push('Tedarikçi dosyasında kesin aile eşleşmesi bulunamadı');
-  const action=stocked.length?'Stoklu gerçek varyantı ve katalog uygunluğunu incele':g.carts>=5&&orderRate<.25?'Fiyat, teslimat, görsel ve ürün bilgisini incele':'Performansı izlemeye al';
-  result.push({...g,cartRate,orderRate,gap,missing,stocked,score,reasons,action,confidence});
+const num=s=>{if(s===null||s===undefined||s==='')return null;let x=String(s).replace(/[^\d,.-]/g,'').trim();if(!x)return null;if(x.includes(',')&&x.includes('.'))x=x.lastIndexOf(',')>x.lastIndexOf('.')?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');else x=x.replace(',','.');const n=Number(x);return Number.isFinite(n)?n:null};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>n===null||n===undefined?'—':n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
+const codeRx=/\b[A-Z0-9]{2,}(?:[-_][A-Z0-9]{2,}){1,3}\b/ig;
+const patterns={
+ adds:[/(?:son\s*)?3\s*g[uü]n(?:de|d[e]?|l[uü]k)[^\n]{0,35}?(\d[\d.,]*)\s*(?:ki[sş]i|kez|adet)?[^\n]{0,30}?(?:sepete|ekle)/i,/(?:3\s*g[uü]n(?:de)?|son\s*3\s*g[uü]n)[^\n]{0,45}?(\d[\d.,]*)\s*(?:ki[sş]i|kez|adet)?/i,/(?:sepete\s*)?(\d[\d.,]*)\s*(?:ki[sş]i)?\s*(?:son\s*3\s*g[uü]n|3\s*g[uü]nde)/i],
+ views:[/son\s*24\s*saat(?:te)?[^\n]{0,35}?(\d[\d.,]*)\s*(?:ki[sş]i)?[^\n]{0,20}?(?:g[oö]r[uü]nt[uü]le|ziyaret)/i,/24\s*saatte[^\n]{0,25}?(\d[\d.,]*)\s*(?:ki[sş]i)?/i],
+ comments:[/(\d[\d.,]*)\s*(?:yorum|de[gğ]erlendirme|yorum\s*ve\s*de[gğ]erlendirme)/i,/(\d[\d.,]*)\s*(?:ki[sş]i)?\s*(?:yorum\s*yapm[iı][sş]|de[gğ]erlendirmi[sş])/i],
+ sellers:[/(\d[\d.,]*)\s*(?:farkl[iı]\s*)?sat[iı]c[iı]/i],
+ prices:[/(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)\s*TL/i,/₺\s*(\d{1,3}(?:[.\s]\d{3})*(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/i]
+};
+function firstMatch(text,list){for(const re of list){const m=text.match(re);if(m)return num(m[1])}return null}
+function extractBlocks(raw){
+ const lines=raw.split(/\r?\n/).map(clean);
+ let blocks=raw.split(/\n\s*\n+/).map(clean).filter(x=>x.length>8);
+ if(blocks.length<=1){
+  const chunks=[];for(let i=0;i<lines.length;i+=9){const c=lines.slice(i,i+9).filter(Boolean).join('\n');if(c.length>8)chunks.push(c)}blocks=chunks;
  }
- return result.sort((a,b)=>b.score-a.score);
+ return blocks;
 }
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-let state={perf:null,store:null,supplier:null,results:[]};
-function status(msg,error=false){const el=$('opStatus');el.textContent=msg;el.style.color=error?'#b42318':'#596273'}
-function fileLabel(id,data){const el=$(id+'Label');if(el)el.textContent=data?data.file+' · '+data.rows.length+' satır':'Henüz yüklenmedi'}
-function renderDiagnostics(){const box=$('opDiagnostics');if(!box)return;box.innerHTML=[['Performans',state.perf],['Mağaza',state.store],['Tedarikçi',state.supplier]].map(([name,d])=>'<div class="op-diagnostic"><b>'+name+'</b><span>'+(d?esc(d.rows.length+' satır · '+d.sheet+' · '+Object.keys(d.map).join(', ')):'Bekleniyor')+'</span></div>').join('')}
-async function load(id,key){const f=$(id).files[0];if(!f)return;try{status('Excel okunuyor: '+f.name);const d=await readSheet(f);state[key]=d;fileLabel(id,d);status(f.name+' okundu. Sayfa: '+d.sheet+' · Başlık satırı: '+d.headerRow+' · Tanınan alanlar: '+Object.keys(d.map).join(', '));renderDiagnostics()}catch(e){state[key]=null;fileLabel(id,null);status(e.message,true);renderDiagnostics()}}
-function seoTitle(p){const base=clean(p.name).replace(/\b[A-Z]{1,5}\d{2,8}(?:-[A-Z0-9]{2,8})+\b/gi,' ').replace(/\s+/g,' ').trim(),n=norm(base),type=/kosu|running/.test(n)?'Koşu Ayakkabısı':/sneaker|court|lifestyle/.test(n)?'Sneaker Ayakkabı':'Spor Ayakkabı';return [p.brand,base,p.color,type].filter(Boolean).join(' ').replace(/\s+/g,' ').slice(0,100).trim()}
-function render(){const rows=state.results,body=$('opResultsBody');if(!body)return;$('opKpiFamilies').textContent=rows.length;$('opKpiMissing').textContent=rows.reduce((n,x)=>n+x.missing.length,0);$('opKpiCart').textContent=rows.filter(x=>x.carts>=5&&x.orderRate<.25).length;$('opKpiHigh').textContent=rows.filter(x=>x.score>=65).length;$('opResultsMeta').textContent=rows.length+' ürün ailesi analiz edildi · '+(state.perf?.file||'');
- body.innerHTML=rows.map((x,i)=>'<tr><td><span class="op-score '+(x.score>=75?'high':x.score>=50?'mid':'low')+'">'+x.score+'</span></td><td><b>'+esc(x.name||x.model||'İsimsiz ürün')+'</b><small>'+esc(x.brand+' '+x.model)+'</small></td><td>'+x.views.toLocaleString('tr-TR')+'</td><td>'+x.carts.toLocaleString('tr-TR')+'</td><td>'+x.orders.toLocaleString('tr-TR')+'</td><td>'+x.gap.toLocaleString('tr-TR')+'</td><td>'+Math.round(x.orderRate*100)+'%</td><td>'+x.missing.length+' / '+x.stocked.length+'</td><td>'+esc(x.action)+'</td><td><button class="op-small" data-detail="'+i+'">İncele</button></td></tr>').join('');
- body.querySelectorAll('[data-detail]').forEach(b=>b.addEventListener('click',()=>detail(Number(b.dataset.detail))));$('opResults').hidden=false;$('opExport').disabled=!rows.length;
+function parseText(raw){
+ const found=[];
+ for(const block of extractBlocks(raw)){
+  const codes=[...block.matchAll(codeRx)].map(m=>m[0].toUpperCase());
+  const price=firstMatch(block,patterns.prices);
+  const adds=firstMatch(block,patterns.adds),views=firstMatch(block,patterns.views),comments=firstMatch(block,patterns.comments),sellers=firstMatch(block,patterns.sellers);
+  const lines=block.split(/\n/).map(clean).filter(Boolean);
+  const title=lines.find(l=>/[A-Za-zÇĞİÖŞÜçğıöşü]{3}/.test(l)&&l.length>10&&l.length<180&&!/trendyol|anasayfa|kategori|filtrele|sırala|sepete ekle|favori|yorum|değerlendirme|satıcı|tl\b/i.test(l)&&!codeRx.test(l))||lines.find(l=>l.length>10&&l.length<180)||'Ürün adı bulunamadı';
+  if(!price&&!adds&&!views&&!comments&&!codes.length)continue;
+  const fullCode=codes[0]||'',colorCode=codes.length>1?codes[1]:(fullCode.match(/[-_]([A-Z0-9]{3,})$/i)||[])[1]||'';
+  const name=clean(title);
+  found.push({name,code:fullCode,colorCode,adds,views,comments:comments??0,sellers,price,raw:block});
+ }
+ return found;
 }
-function detail(i){const x=state.results[i],box=$('opDetail');if(!x||!box)return;const missing=x.missing.map(p=>'<tr><td>'+esc(p.color)+'</td><td>'+esc(p.size)+'</td><td>'+esc(p.barcode)+'</td><td>'+p.stock+'</td><td>'+esc(seoTitle(p))+'</td></tr>').join('');
- box.innerHTML='<div class="op-detail-head"><div><h3>'+esc(x.name)+'</h3><p>Fırsat puanı: <b>'+x.score+'/100</b> · Eşleşme güveni: '+Math.round(x.confidence*100)+'%</p></div><button class="op-small" id="opCloseDetail">Kapat</button></div><p><b>Analiz:</b> '+esc(x.reasons.join(' · ')||'Belirgin bir risk/fırsat sinyali yok.')+'</p><p><b>Öneri:</b> '+esc(x.action)+'</p><div class="op-table-wrap"><table><thead><tr><th>Renk</th><th>Beden</th><th>Barkod</th><th>Kaynak stok</th><th>SEO başlık taslağı</th></tr></thead><tbody>'+(missing||'<tr><td colspan="5">Eksik varyant tespit edilmedi veya kesin eşleşme bulunamadı.</td></tr>')+'</tbody></table></div>';$('opCloseDetail').onclick=()=>box.hidden=true;box.hidden=false;box.scrollIntoView({behavior:'smooth',block:'nearest'})}
-async function exportXlsx(){const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Fırsat Listesi');ws.addRow(['Fırsat Puanı','Ürün Ailesi','Marka','Model Kodu','Görüntülenme','Sepete Eklenme','Brüt Sipariş','Sepet Açığı','Sepetten Siparişe %','Eksik Varyant','Stoklu Eksik Varyant','Önerilen Aksiyon','Fırsat Nedenleri']);
- for(const x of state.results)ws.addRow([x.score,x.name,x.brand,x.model,x.views,x.carts,x.orders,x.gap,Math.round(x.orderRate*100),x.missing.length,x.stocked.length,x.action,x.reasons.join(' | ')]);
- const detailWs=wb.addWorksheet('Varyant Fırsatları');detailWs.addRow(['Ana Ürün','Marka','Model','Renk','Beden','Barkod','Kaynak Stok','Önerilen Başlık']);for(const x of state.results)for(const p of x.missing)detailWs.addRow([x.name,p.brand,p.model,p.color,p.size,p.barcode,p.stock,seoTitle(p)]);
- for(const sh of wb.worksheets){sh.views=[{state:'frozen',ySplit:1}];sh.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};sh.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF25364A'}};sh.columns.forEach(c=>c.width=22);sh.autoFilter={from:{row:1,column:1},to:{row:1,column:sh.columnCount}}}
- const buf=await wb.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download='Akilli_Trendyol_Firsat_Listesi.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function init(){const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Akıllı Trendyol Asistanı';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Performans, mağaza kataloğu ve tedarikçi stoklarını analiz ederek ölçülebilir fırsatları bul.'}));
- $('opPerf').addEventListener('change',()=>load('opPerf','perf'));$('opStore').addEventListener('change',()=>load('opStore','store'));$('opSupplier').addEventListener('change',()=>load('opSupplier','supplier'));
- $('opAnalyze').addEventListener('click',()=>{if(!state.perf||!state.store||!state.supplier){status('Analiz için üç Excel dosyasını da yükle: performans, mağaza ürünleri ve tedarikçi ürünleri.',true);return}if(state.perf.map.carts===undefined||state.perf.map.orders===undefined){status('Performans dosyasında sepete eklenme ve sipariş sütunları tanınamadı. Başlıkları kontrol et.',true);return}if(state.perf.map.views===undefined)status('Uyarı: Görüntülenme sütunu bulunamadı. Talep skoru sepet verisine daha fazla dayanacak.',true);else status('Analiz çalıştırılıyor…');try{state.results=analyze(state.perf,state.store,state.supplier);render();status('Analiz tamamlandı. Skorlar göreli öncelik göstergesidir; satış tahmini veya garanti değildir.')}catch(e){status('Analiz hatası: '+e.message,true)}});
- $('opExport').addEventListener('click',exportXlsx);renderDiagnostics()}
+function dedupe(items){const m=new Map();for(const p of items){const k=norm(p.code||p.name);if(!m.has(k))m.set(k,p);else{const q=m.get(k);for(const key of ['adds','views','comments','sellers','price'])if(q[key]===null&&p[key]!==null)q[key]=p[key];if(q.name==='Ürün adı bulunamadı'&&p.name)q.name=p.name}}return [...m.values()]}
+function parseStock(){return [...new Set($('opStockCodes').value.split(/[\n,;\t ]+/).map(x=>clean(x).toUpperCase()).filter(x=>x.length>3))]}
+function familyCode(code){const p=clean(code).toUpperCase().split(/[-_]/);return p.length>1?p.slice(0,-1).join('-'):p[0]||''}
+function seo(name,code,color){let base=clean(name).replace(codeRx,' ').replace(/\s+/g,' ').trim();let t=[base,color].filter(Boolean).join(' ');if(!/ayakkab|sneaker|koşu|spor|bot/i.test(t))t+=' Spor Ayakkabı';return t.slice(0,100).trim()}
+function enrich(items,stock){
+ const maxListings=Math.max(1,Number($('opMaxListings').value)||3),maxColors=Math.max(1,Number($('opMaxColors').value)||3),minAdds=Math.max(0,Number($('opMinAdds').value)||0),only=$('opOnlyStock').checked;
+ const comm=(Number($('opCommission').value)||0)/100,cargo=Number($('opCargo').value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
+ const stocked=new Set(stock.map(norm)),snapshot=JSON.parse(localStorage.getItem('ty_finder_snapshot')||'{}');
+ return items.map(p=>{
+  const rise=p.adds===null?null:p.adds/(Math.max(0,p.comments??0)+10),hot=rise!==null&&rise>=5&&p.adds>=150;
+  const exact=!!p.code&&stocked.has(norm(p.code)),family=familyCode(p.code),related=family?stock.filter(c=>familyCode(c)===family):[];
+  const stockedMatch=exact? p.code : related[0]||'',existingListingCount=p.sellers??0;
+  const saturated=(existingListingCount>maxListings)||(p.colorCode&&related.length>maxColors);
+  const eligible=(p.adds===null||p.adds>=minAdds)&&(!only||exact)&&!saturated;
+  const profit=p.price===null||cost===null?null:p.price-p.price*comm-cargo-cost;
+  const key=norm(p.code||p.name),prev=snapshot[key];
+  const delta=prev?{adds:p.adds!==null&&prev.adds!==null?p.adds-prev.adds:null,price:p.price!==null&&prev.price!==null?p.price-prev.price:null,sellers:p.sellers!==null&&prev.sellers!==null?p.sellers-prev.sellers:null}:null;
+  return {...p,rise,hot,exact,stockedMatch,related,eligible,saturated,profit,costMissing:cost===null,delta};
+ }).filter(p=>!only||p.exact).sort((a,b)=>(b.rise??-1)-(a.rise??-1));
+}
+let results=[];
+function render(){
+ const rows=results;$('opKpiFamilies').textContent=rows.length;$('opKpiMissing').textContent=rows.filter(x=>x.exact||x.related.length).length;$('opKpiCart').textContent=rows.filter(x=>x.rise!==null&&x.rise>=5).length;$('opKpiHigh').textContent=rows.filter(x=>x.hot).length;
+ $('opResultsMeta').textContent=rows.length+' ilan bulundu · '+rows.filter(x=>x.eligible).length+' filtreyi geçti';
+ $('opResultsBody').innerHTML=rows.map(p=>'<tr><td><b>'+esc(p.name)+'</b><small><a target="_blank" rel="noopener" href="https://www.trendyol.com/sr?q='+encodeURIComponent(p.name)+'">Ara</a></small></td><td>'+esc(p.code||'—')+'</td><td>'+esc(p.colorCode||'—')+'</td><td>'+ (p.adds??'—')+'</td><td>'+(p.views??'—')+'</td><td>'+(p.comments??0)+'</td><td><b>'+(p.rise===null?'—':p.rise.toFixed(2))+'</b></td><td>'+(p.sellers??'—')+'</td><td>'+money(p.price)+'</td><td>'+(p.hot?'🔥':p.eligible?'Uygun':p.saturated?'Doygun':'Filtre dışı')+'</td><td>'+(p.exact?'Model kodu eşleşti':p.related.length?'Aynı ailede '+p.related.length+' kod':'Eşleşme yok')+'</td><td>'+(p.profit===null?'<span>Maliyet gir</span>':money(p.profit))+'</td><td>'+(p.delta?['Ekleme '+(p.delta.adds??'—'),'Fiyat '+(p.delta.price===null?'—':money(p.delta.price)),'Satıcı '+(p.delta.sellers??'—')].join(' · '):'İlk kayıt')+'</td></tr>').join('');
+ const expansions=[];
+ for(const p of rows.filter(x=>x.eligible)){
+  const fam=p.code?familyCode(p.code):'';
+  const related=parseStock().filter(c=>fam&&familyCode(c)===fam&&!norm(c).includes(norm(p.code)));
+  const candidates=related.slice(0,Math.max(0,Number($('opMaxColors').value)||3));
+  for(const c of candidates)expansions.push({source:p.name,code:c,kind:'Stokta bulunan aynı model ailesi kodu',title:seo(p.name,c,p.colorCode)});
+  if(p.exact&&!candidates.length)expansions.push({source:p.name,code:p.code,kind:'Stokta tam model kodu var; mevcut varyant/barkod teyidi gerekli',title:seo(p.name,p.code,p.colorCode)});
+ }
+ $('opExpansion').innerHTML=expansions.length?'<table><thead><tr><th>Popüler ilan</th><th>Açılabilecek stok kodu</th><th>Eşleşme türü</th><th>SEO başlık taslağı</th></tr></thead><tbody>'+expansions.map(x=>'<tr><td>'+esc(x.source)+'</td><td>'+esc(x.code)+'</td><td>'+esc(x.kind)+'</td><td>'+esc(x.title)+'</td></tr>').join('')+'</tbody></table>':'<p class="hint">Filtreleri geçen ilanlar için stok kodlarınla doğrulanabilir aynı model ailesi eşleşmesi bulunamadı. Kod benzerliği tek başına ürün eşleşmesi kabul edilmez.</p>';
+ $('opResults').hidden=false;$('opCopy').disabled=!rows.length;$('opExport').disabled=!rows.length;
+}
+function saveSnapshot(){
+ const raw=[...parseText($('opSearchText').value),...parseText($('opProductText').value)],items=dedupe(raw),snap={};
+ for(const p of items)snap[norm(p.code||p.name)]={adds:p.adds,price:p.price,sellers:p.sellers,at:new Date().toISOString()};
+ localStorage.setItem('ty_finder_snapshot',JSON.stringify(snap));setStatus(items.length+' ilan için bugünkü değerler kaydedildi. Sonraki kayıtta Δ farkları gösterilecek.');
+}
+function setStatus(s,err=false){$('opStatus').textContent=s;$('opStatus').style.color=err?'#b42318':'#596273'}
+function analyze(){
+ const raw=[...parseText($('opSearchText').value),...parseText($('opProductText').value)];
+ if(!raw.length){setStatus('Yapıştırılan metinde ürün/ilan bilgisi ayırt edilemedi. Ürün kartı metinlerini veya ürün detay metnini ekle.',true);return}
+ const stock=parseStock();results=enrich(dedupe(raw),stock);
+ if(!results.length){setStatus('Filtrelere uyan ilan bulunamadı. Minimum ekleme veya stok filtresini kontrol et.',true);return}
+ render();setStatus(results.length+' ilan ayrıştırıldı. '+results.filter(x=>x.hot).length+' ilan 🔥 kriterini karşıladı. Eksik bilgiler tahmin edilmedi.');
+}
+function copyTable(){
+ const headers=['Ürün','Tam ürün kodu','Renk kodu','3 günde ekleme','24 sa görüntülenme','Yorum','Yükseliş','Satıcı','Fiyat','Fırsat','Stok eşleşmesi','Kâr/adet','Δ gün'];
+ const rows=results.map(p=>[p.name,p.code,p.colorCode,p.adds,p.views,p.comments,p.rise===null?'':p.rise.toFixed(2),p.sellers,p.price,p.hot?'🔥':p.eligible?'Uygun':'Filtre dışı',p.stockedMatch,p.profit===null?'Maliyet gir':p.profit,p.delta?JSON.stringify(p.delta):'İlk kayıt']);
+ const text=[headers,...rows].map(r=>r.map(x=>String(x??'')).join('\t')).join('\n');navigator.clipboard.writeText(text).then(()=>setStatus('Tablo panoya kopyalandı.')).catch(()=>setStatus('Tarayıcı pano erişimini engelledi; Excel aktarımını kullan.',true));
+}
+async function exportXlsx(){
+ const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Fırsat İlanlar'),ex=wb.addWorksheet('Yanına Açılacaklar');
+ ws.addRow(['Ürün','Tam Ürün Kodu','Renk Kodu','3 Günlük Ekleme','24 Saat Görüntülenme','Yorum','Yükseliş','Satıcı','Fiyat TL','🔥','Stok Eşleşmesi','Komisyon %','Kargo TL','Birim Maliyet TL','Tahmini Kâr TL','Δ Ekleme','Δ Fiyat','Δ Satıcı','Filtre Durumu','Arama Sorguları']);
+ const stock=parseStock(),commission=Number($('opCommission').value)||0,cargo=Number($('opCargo').value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
+ for(const p of results)ws.addRow([p.name,p.code,p.colorCode,p.adds,p.views,p.comments,p.rise,p.sellers,p.price,p.hot?'🔥':'',p.stockedMatch,commission,cargo,cost,p.profit,p.delta?.adds,p.delta?.price,p.delta?.sellers,p.eligible?'Uygun':p.saturated?'Doygun':'Filtre dışı',$('opQueries').value]);
+ ex.addRow(['Popüler İlan','Açılabilecek Model Kodu','Eşleşme Türü','Önerilen SEO Başlığı','Stokta Doğrulanan Kod']);
+ for(const p of results.filter(x=>x.eligible)){
+  const fam=p.code?familyCode(p.code):'',related=stock.filter(c=>fam&&familyCode(c)===fam&&!norm(c).includes(norm(p.code))).slice(0,Math.max(1,Number($('opMaxColors').value)||3));
+  for(const c of related)ex.addRow([p.name,c,'Aynı model ailesi kodu; barkod/renk/beden teyidi gerekir',seo(p.name,c,p.colorCode),c]);
+  if(p.exact&&!related.length)ex.addRow([p.name,p.code,'Tam kod stokta; gerçek varyant ve katalog uygunluğunu doğrula',seo(p.name,p.code,p.colorCode),p.code]);
+ }
+ for(const sh of wb.worksheets){sh.views=[{state:'frozen',ySplit:1}];sh.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};sh.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF25364A'}};sh.columns.forEach(c=>c.width=24);sh.autoFilter={from:{row:1,column:1},to:{row:1,column:sh.columnCount}}}
+ const buf=await wb.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download='Trendyol_Firsat_Bulucu.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function init(){
+ const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];
+ tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları ve stok kodu fırsatlarını çıkar.'}));
+ $('opAnalyze').addEventListener('click',analyze);$('opSaveSnapshot').addEventListener('click',saveSnapshot);$('opCopy').addEventListener('click',copyTable);$('opExport').addEventListener('click',exportXlsx);
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
