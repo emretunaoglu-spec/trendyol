@@ -108,10 +108,24 @@ async function exportXlsx(){
  for(const sh of wb.worksheets){sh.views=[{state:'frozen',ySplit:1}];sh.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};sh.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF25364A'}};sh.columns.forEach(c=>c.width=24);sh.autoFilter={from:{row:1,column:1},to:{row:1,column:sh.columnCount}}}
  const buf=await wb.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),a=document.createElement('a');a.href=url;a.download='Trendyol_Firsat_Bulucu.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+function sortViews(){
+ if(sortKey==='views')sortDirection*=-1;else{sortKey='views';sortDirection=-1;}
+ const label=sortDirection===-1?'24 saat görüntülenme: en yüksek önce ↓':'24 saat görüntülenme: en düşük önce ↑';
+ const top=$('opViewsSortControl'),head=$('opViewsSort');
+ if(top)top.textContent=label;
+ if(head)head.textContent='24 sa. görüntülenme '+(sortDirection===-1?'↓':'↑');
+ setStatus('Sıralama değişti: '+label);
+ render();
+}
 function init(){
  const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];
  tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları ve stok kodu fırsatlarını çıkar.'}));
- $('opAnalyze').addEventListener('click',analyze);const sortViews=()=>{if(sortKey==='views')sortDirection*=-1;else{sortKey='views';sortDirection=-1;}const label=sortDirection===-1?'24 saat görüntülenme: en yüksek önce ↓':'24 saat görüntülenme: en düşük önce ↑';$('opViewsSort').textContent='24 sa. görüntülenme '+(sortDirection===-1?'↓':'↑');$('opViewsSortControl').textContent=label;render();};$('opViewsSort').addEventListener('click',sortViews);$('opViewsSortControl').addEventListener('click',sortViews);$('opSaveSnapshot').addEventListener('click',saveSnapshot);$('opCopy').addEventListener('click',copyTable);$('opExport').addEventListener('click',exportXlsx);
+ $('opAnalyze').onclick=analyze;
+ $('opViewsSort').onclick=sortViews;
+ $('opViewsSortControl').onclick=sortViews;
+ $('opSaveSnapshot').onclick=saveSnapshot;
+ $('opCopy').onclick=copyTable;
+ $('opExport').onclick=exportXlsx;
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
