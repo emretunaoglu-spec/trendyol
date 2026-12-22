@@ -110,7 +110,10 @@ function saveSnapshot(){
 function setStatus(s,err=false){$('opStatus').textContent=s;$('opStatus').style.color=err?'#b42318':'#596273'}
 function analyze(){
  try{
-  const jsonItems=[...parseJsonPayload($('opJsonText').value),...parseJsonPayload($('opSocialJsonText').value)];
+  const roots=[];
+  for(const id of ['opJsonText','opSocialJsonText']){const raw=$(id).value.trim();if(raw)roots.push(JSON.parse(raw))}
+  const jsonItems=roots.length?parseJsonPayload(JSON.stringify(roots)):[];
+
   const textItems=[...parseText($('opSearchText').value),...parseText($('opProductText').value)];
   const all=dedupe([...jsonItems,...textItems]);
   if(!all.length){setStatus('Henüz ürün JSON verisi veya ayrıştırılabilir metin yok.',true);return}
