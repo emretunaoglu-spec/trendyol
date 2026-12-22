@@ -11,11 +11,11 @@ const aliases={
  size:['beden','numara','size','varyant'],
  stock:['stok','stokadedi','stokmiktari','quantity','availablequantity','mevcutstok'],
  price:['satisfiyati','fiyat','price','urunfiyati','listefiyati'],
- views:['goruntulenme','goruntuleme','urungoruntulenme','ziyaret','views','productviews','impression'],
- carts:['sepeteeklenme','sepeteeklenen','sepeteekleme','sepetadedi','addtocart','cartadditions','carts'],
- orders:['brutsiparis','siparis','siparisadedi','siparisadet','orders','ordercount','grossorders'],
+ views:['goruntulenme','goruntuleme','goruntulenmesayisi','urungoruntulenme','urunziyaret','ziyaret','views','productviews','impression'],
+ carts:['sepeteeklenme','sepeteeklenmesayisi','sepeteeklemeadedi','sepeteeklenenurunadedi','sepeteeklenen','sepeteekleme','sepetadedi','addtocart','cartadditions','carts'],
+ orders:['brutsiparis','brutsiparisadedi','brutsiparismiktari','siparissayisi','siparismiktari','siparis','siparisadedi','siparisadet','orders','ordercount','grossorders'],
  sales:['satisadedi','satilanadet','netsatis','sales','unitssold'],
- favorites:['favori','favorisayisi','favoriyeeklenme','favorites']
+ favorites:['favori','favorisayisi','favoriyeeklenme','favoriyeeklenmesayisi','favorites']
 };
 const numeric=v=>{if(typeof v==='number')return v;let s=String(v??'').trim().replace(/\s/g,'');if(!s)return 0;if(s.includes(',')&&s.includes('.'))s=s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');else s=s.replace(',','.');const n=Number(s.replace(/[^\d.-]/g,''));return Number.isFinite(n)?n:0};
 const val=(row,map,key)=>map[key]===undefined?'':row[map[key]];
