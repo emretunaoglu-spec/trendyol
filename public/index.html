@@ -60,30 +60,37 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
 <section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="titlePreview"></div></section>
 
 <section class="panel" id="opportunityPanel" hidden>
- <h2>Akıllı Fırsat Asistanı</h2>
- <p class="op-intro">Performans raporunu mağazandaki mevcut ürünlerle ve tedarikçi kataloğunla karşılaştır. Ürün ailelerini eşleştir, sepette kalan talebi ve mağazada eksik olan gerçek renk/beden varyantlarını keşfet. Dosyalar yalnızca bu tarayıcıda işlenir.</p>
- <div class="op-note">İlk sürüm Excel tabanlı karar destek modülüdür. Trendyol'a otomatik ilan açmaz veya veri uydurmaz. Fırsat puanı göreli öncelik göstergesidir; satış garantisi değildir. Aynı ürünün mükerrer kaydı yerine gerçek varyant ve katalog uygunluğu kontrol edilir.</div>
- <h3 style="font-size:15px;margin:20px 0 10px">1. Analiz dosyaları</h3>
- <div class="op-upload-grid">
-  <div class="op-upload"><label for="opPerf">Performans raporu</label><input id="opPerf" type="file" accept=".xlsx,.xls"><small id="opPerfLabel">Henüz yüklenmedi</small><small>Görüntülenme, sepete eklenme, brüt sipariş ve mümkünse barkod/model kodu.</small></div>
-  <div class="op-upload"><label for="opStore">Mağazadaki mevcut ürünler</label><input id="opStore" type="file" accept=".xlsx,.xls"><small id="opStoreLabel">Henüz yüklenmedi</small><small>Barkod, model kodu, ürün adı, renk, beden ve mevcut stok.</small></div>
-  <div class="op-upload"><label for="opSupplier">Tedarikçi ürün kataloğu</label><input id="opSupplier" type="file" accept=".xlsx,.xls"><small id="opSupplierLabel">Henüz yüklenmedi</small><small>Model kodu, renk, beden, barkod ve tedarikçi stok miktarı.</small></div>
+ <h2>Trendyol Fırsat Bulucu</h2>
+ <p class="op-intro">Trendyol arama ve ürün sayfalarından Ctrl+A → Ctrl+C ile aldığın metni yapıştır. Sistem yükselen ilanları bulur, stok kodlarınla eşleştirir ve gerçek varyant açılımlarını listeler. Veriler tarayıcıda işlenir.</p>
+ <div class="op-note">Bu araç ilanları otomatik açmaz. Yalnızca gerçekten farklı ürün/renk varyantlarını ve stokta doğrulanabilen model kodlarını önerir; aynı ürünü sırf farklı başlıkla tekrar listelemeyi önermez. Yükseliş formülü ve kâr hesabı tahmini karar desteğidir.</div>
+ <h3 style="font-size:15px;margin:20px 0 10px">1. Ham Trendyol metinleri</h3>
+ <div class="field"><label for="opSearchText">Arama / sıralama sayfası metni (Ctrl+A → Ctrl+C)</label><textarea id="opSearchText" rows="9" placeholder="Trendyol arama sonuçları sayfasındaki tüm metni buraya yapıştır. Birden fazla sayfayı art arda ekleyebilirsin."></textarea></div>
+ <div class="field" style="margin-top:12px"><label for="opProductText">Ürün detay sayfası metinleri (isteğe bağlı)</label><textarea id="opProductText" rows="6" placeholder="Ürün sayfalarından kopyaladığın fiyat, yorum, son 24 saatte görüntülenme, satıcı sayısı ve model/renk kodu bilgilerini buraya ekle."></textarea></div>
+ <h3 style="font-size:15px;margin:22px 0 10px">2. Stok ve kârlılık ayarları</h3>
+ <div class="grid">
+  <div class="field"><label for="opStockCodes">Stoktaki model kodları (her satıra bir kod)</label><textarea id="opStockCodes" rows="5" placeholder="Örn. DV1234-001&#10;DV1234-002"></textarea></div>
+  <div class="field"><label for="opQueries">Arama sorguları (isteğe bağlı, her satıra bir sorgu)</label><textarea id="opQueries" rows="5" placeholder="Örn. Nike Court Borough&#10;Adidas Samba"></textarea><span class="hint">Sorgular rapora not olarak eklenir; araç web'de otomatik arama yapmaz.</span></div>
+  <div class="field"><label for="opCommission">Komisyon (%)</label><input id="opCommission" type="number" min="0" max="100" step="0.1" value="15"></div>
+  <div class="field"><label for="opCargo">Kargo (TL)</label><input id="opCargo" type="number" min="0" step="0.01" value="60"></div>
+  <div class="field"><label for="opCost">Birim maliyet (TL) – isteğe bağlı</label><input id="opCost" type="number" min="0" step="0.01" placeholder="Boş bırakılırsa kâr hesaplanmaz"></div>
+  <div class="field"><label for="opMinAdds">Minimum 3 günlük ekleme</label><input id="opMinAdds" type="number" min="0" value="100"></div>
+  <div class="field"><label for="opMaxListings">Maksimum ilan sayısı</label><input id="opMaxListings" type="number" min="1" value="3"></div>
+  <div class="field"><label for="opMaxColors">Maksimum renk kodu</label><input id="opMaxColors" type="number" min="1" value="3"></div>
  </div>
- <div id="opDiagnostics" class="op-diagnostics"></div>
- <h3 style="font-size:15px;margin:22px 0 10px">2. Analiz ve fırsat önceliklendirme</h3>
- <div class="actions"><button type="button" id="opAnalyze">Fırsat analizini başlat</button><button type="button" class="secondary" id="opExport" disabled>Fırsat Excel'ini indir</button></div>
- <div id="opStatus" class="status">Üç dosyayı yüklediğinde analiz başlayabilir.</div>
+ <label style="display:flex;gap:9px;align-items:center;margin:14px 0"><input id="opOnlyStock" type="checkbox" style="width:auto"> Sadece stok kodlarımla eşleşen ürünleri göster</label>
+ <div class="actions"><button type="button" id="opAnalyze">Fırsatları bul</button><button type="button" class="secondary" id="opSaveSnapshot">Bugünü kaydet</button><button type="button" class="secondary" id="opCopy" disabled>Tabloyu kopyala</button><button type="button" class="secondary" id="opExport" disabled>Excel'e aktar</button></div>
+ <div id="opStatus" class="status">Ham metinleri yapıştırıp Fırsatları bul düğmesine bas.</div>
  <section id="opResults" hidden>
   <div class="op-kpis">
-   <div class="op-kpi"><strong id="opKpiFamilies">0</strong><span>Analiz edilen ürün ailesi</span></div>
-   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>Eksik varyant adayı</span></div>
-   <div class="op-kpi"><strong id="opKpiCart">0</strong><span>Sepet dönüşüm uyarısı</span></div>
-   <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>Yüksek öncelikli fırsat</span></div>
+   <div class="op-kpi"><strong id="opKpiFamilies">0</strong><span>Bulunan ilan</span></div>
+   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>Stok kodu eşleşmesi</span></div>
+   <div class="op-kpi"><strong id="opKpiCart">0</strong><span>Yükselen ilan</span></div>
+   <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>🔥 Fırsat</span></div>
   </div>
-  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Çoklama ve Fırsat Listesi</b><span id="opResultsMeta" class="hint"></span></div>
-  <div class="op-table-wrap"><table><thead><tr><th>Puan</th><th>Ürün ailesi</th><th>Görüntülenme</th><th>Sepet</th><th>Brüt sipariş</th><th>Sepet açığı*</th><th>Sepetten siparişe</th><th>Eksik / stoklu</th><th>Önerilen aksiyon</th><th></th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
-  <p class="hint">* Sepet açığı, sepete eklenme ile brüt sipariş arasındaki basit farktır; benzersiz müşteri veya kesin kayıp satış sayısı değildir.</p>
-  <div id="opDetail" class="op-detail" hidden></div>
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Popüler / Yükselen İlanlar</b><span id="opResultsMeta" class="hint"></span></div>
+  <div class="op-table-wrap"><table><thead><tr><th>Ürün</th><th>Tam ürün kodu</th><th>Renk kodu</th><th>3 günde ekleme</th><th>24 sa görüntülenme</th><th>Yorum</th><th>Yükseliş ↓</th><th>Satıcı</th><th>Fiyat</th><th>Fırsat</th><th>Stok / Maliyet</th><th>Kâr / adet</th><th>Δ gün</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
+  <h3 style="font-size:15px;margin:22px 0 8px">Yanına Açılabilecekler</h3><div id="opExpansion" class="op-table-wrap"></div>
+  <p class="hint">Yükseliş = 3 günlük ekleme ÷ (yorum + 10). 🔥 = Yükseliş en az 5 ve 3 günlük ekleme en az 150. Eksik metrikler tahmin edilmez, boş gösterilir. Kâr; satış fiyatı − komisyon − kargo − birim maliyet formülüdür.</p>
  </section>
 </section>
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
