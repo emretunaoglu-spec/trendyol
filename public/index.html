@@ -64,7 +64,7 @@ const cat=categories[Number($('category').value)];if(!cat)throw Error('Bir kateg
 const wanted=$('codes').value.split(/[\n,;\t]+/).map(x=>x.trim()).filter(Boolean);if(!wanted.length)throw Error('En az bir model kodu gir.');
 out.textContent='Excel okunuyor…';
 out.textContent='Excel şablonları hazırlanıyor…';const safeSourceBuffer=await sanitizeExcelBuffer(sourceBuffer);const safeTemplateBuffer=await sanitizeExcelBuffer(templateBuffer);const srcWb=new ExcelJS.Workbook();await srcWb.xlsx.load(safeSourceBuffer);const srcWs=srcWb.getWorksheet('Sayfa2')||srcWb.worksheets[0];if(!srcWs)throw Error('Kaynak Excel’de sayfa bulunamadı.');
-const sh=srcWs.getRow(1);const headers=sh.values.slice(1);const ix={name:findHeader(headers,['Ürün Adı']),price:findHeader(headers,['Satış Fiyatı']),stock:findHeader(headers,['Stok']),barcode:findHeader(headers,['Ana Barkod']),vat:findHeader(headers,['KDV']),size:findHeader(headers,['Beden']),model:findHeader(headers,['MODEL KODU']),gender:findHeader(headers,['cinsiyet']),origin:findHeader(headers,['Menşei'])};
+const sh=srcWs.getRow(1);const headers=sh.values.slice(1);const ix={name:findHeader(headers,['Ürün Adı']),price:findHeader(headers,['Satış Fiyatı']),stock:findHeader(headers,['Stok']),barcode:findHeader(headers,['Ana Barkod']),vat:findHeader(headers,['KDV']),size:findHeader(headers,['Beden']),model:findHeader(headers,['MODEL KODU']),gender:findHeader(headers,['cinsiyet']),origin:findHeader(headers,['Menşei','Menşei Ülke','Üretim Ülkesi','Ülke','Country of Origin']),color:findHeader(headers,['Web Color','Renk','Renk Adı','Color'])};
 if(ix.model<0)ix.model=21;if(ix.name<0)ix.name=0;if(ix.price<0)ix.price=2;if(ix.stock<0)ix.stock=4;if(ix.barcode<0)ix.barcode=5;if(ix.vat<0)ix.vat=6;if(ix.size<0)ix.size=19;if(ix.gender<0)ix.gender=24;if(ix.origin<0)ix.origin=25;
 const wantedSet=new Set(wanted.map(x=>x.toLocaleLowerCase('tr'))),matches=[];const found=new Set();let activeModelCode='';
 for(let n=2;n<=srcWs.rowCount;n++){const row=srcWs.getRow(n);const vals=row.values.slice(1);const code=String(row.getCell(ix.model+1).value??'').trim();if(code&&wantedSet.has(code.toLocaleLowerCase('tr'))){vals[ix.model]=code;matches.push(vals);found.add(code.toLocaleLowerCase('tr'));}}
@@ -89,13 +89,31 @@ set('Piyasa Satış Fiyatı (KDV Dahil)',Number(v[ix.price])||v[ix.price]||'');
 set("Trendyol'da Satılacak Fiyat (KDV Dahil)",Number(v[ix.price])||v[ix.price]||'');
 set('Ürün Stok Adedi',0);
 set('Stok Kodu',String(v[ix.barcode]??v[ix.model]??''));
-set('KDV Oranı',Number(v[ix.vat])||v[ix.vat]||'');
+const vatValue=String(v[ix.vat]??'').replace(/^'+/,'').trim();if(vatValue){const vatCell=row.getCell(c('KDV Oranı'));if(vatCell){vatCell.value=vatValue;vatCell.numFmt='@';}}
 set('Beden',String(v[ix.size]??''));
 set('Cinsiyet',String(v[ix.gender]??''));
-set('Menşei',String(v[ix.origin]??''));
+const originValue=String(v[ix.origin]??'').trim();if(originValue)set('Menşei',originValue);
 for(let k=0;k<8;k++){const val=v[10+k];if(val&&String(val).trim())set('Görsel '+(k+1),String(val).trim());}
+const sourceHeaderMap=new Map(headers.map((h,idx)=>[norm(h),idx]));
+const fixedHeaders=new Set(['barkod','modelkodu','marka','kategori','parabirimi','urunadi','urunaciklamasi','piyasasatisfiyatikdah il','trendyold satilacakfiyat','urunstokadedi','stokkodu','kdvorani','gorsel1','gorsel2','gorsel3','gorsel4','gorsel5','gorsel6','gorsel7','gorsel8','beden','cinsiyet','mensei','webcolor']);
+outHeaders.forEach((header,idx)=>{
+ const key=norm(header);if(!key||fixedHeaders.has(key))return;
+ const sourceIndex=sourceHeaderMap.get(key);
+ if(sourceIndex!==undefined){const value=v[sourceIndex];if(value!==undefined&&value!==null&&String(value).trim()!=='')row.getCell(idx+1).value=value;}
+});
+const webColorIx=ix.color;
+const webColorValue=webColorIx>=0?String(v[webColorIx]??'').trim():'';
+if(webColorValue)set('Web Color',webColorValue);else set('Web Color','Çok Renkli');
 });
 const buffer=await tplWb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Trendyol_Urun_Yukleme.xlsx';a.click();URL.revokeObjectURL(url);
-const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bulunamayan model kodları: '+missing.join(', '):'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\nDosya indirildi.';
+const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));
+const attributeHeaders=outHeaders.filter(h=>h&&!['Barkod','Model Kodu','Marka','Kategori','Para Birimi','Ürün Adı','Ürün Açıklaması','Piyasa Satış Fiyatı (KDV Dahil)',"Trendyol'da Satılacak Fiyat (KDV Dahil)",'Ürün Stok Adedi','Stok Kodu','KDV Oranı','ÖTV Oranı','Desi','Parti/Lot/SKT Bilgisi','Görsel 1','Görsel 2','Görsel 3','Görsel 4','Görsel 5','Görsel 6','Görsel 7','Görsel 8','Sevkiyat Süresi'].includes(h));
+const unmatchedAttributes=attributeHeaders.filter(h=>findHeader(headers,[h])<0 && !['Web Color'].includes(h));
+const originMissing=ix.origin<0||matches.some(v=>!String(v[ix.origin]??'').trim());
+const warnings=[];
+if(unmatchedAttributes.length)warnings.push('Kaynak Excel’de karşılığı bulunmayan kategori özellikleri: '+unmatchedAttributes.join(', '));
+if(originMissing)warnings.push('Menşei bilgisi bazı ürünlerde kaynak Excel’de boş veya bulunamadı.');
+if(missing.length)warnings.push('Bulunamayan model kodları: '+missing.join(', '));
+out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi.';
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
 </script></body></html>
