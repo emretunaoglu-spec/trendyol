@@ -75,6 +75,17 @@ const c=(name)=>col[norm(name)];
 const first=ws.getRow(2);const baseStyle=[];for(let j=1;j<=ws.columnCount;j++){const cell=first.getCell(j);baseStyle[j]={style:JSON.parse(JSON.stringify(cell.style||{})),numFmt:cell.numFmt};}
 if(ws.rowCount>2)ws.spliceRows(3,ws.rowCount-2);
 const brand=$('brand').value.trim()||cat.brand||'';
+const genderWarnings=new Set();
+function normalizeGender(value){
+ const raw=String(value??'').trim();
+ const g=raw.toLocaleLowerCase('tr').replace(/ı/g,'i');
+ if(!g)return '';
+ if(g.includes('unisex'))return 'Unisex';
+ if(g.includes('erkek')||g==='male'||g==='men'||g==='man'||g==='boy'||g==='boys')return 'Erkek';
+ if(g.includes('kadin')||g.includes('kız')||g.includes('kiz')||g==='female'||g==='women'||g==='woman'||g==='girl'||g==='girls'||g==='bayan')return 'Kadın / Kız';
+ genderWarnings.add(raw);
+ return '';
+}
 matches.forEach((v,i)=>{const row=ws.getRow(i+2);if(i>0){row.height=first.height;for(let j=1;j<=ws.columnCount;j++){row.getCell(j).style=baseStyle[j].style;if(baseStyle[j].numFmt)row.getCell(j).numFmt=baseStyle[j].numFmt;}}
 const set=(header,value)=>{const j=c(header);if(j&&value!==undefined&&value!==null&&value!=='')row.getCell(j).value=value;};
 set('Barkod',String(v[ix.barcode]??''));
@@ -91,7 +102,7 @@ set('Ürün Stok Adedi',0);
 set('Stok Kodu',String(v[ix.barcode]??v[ix.model]??''));
 const vatValue=String(v[ix.vat]??'').replace(/^'+/,'').trim();if(vatValue){const vatCell=row.getCell(c('KDV Oranı'));if(vatCell){vatCell.value=vatValue;vatCell.numFmt='@';}}
 set('Beden',String(v[ix.size]??''));
-set('Cinsiyet',String(v[ix.gender]??''));
+set('Cinsiyet',normalizeGender(v[ix.gender]));
 const originValue=String(v[ix.origin]??'').trim();if(originValue)set('Menşei',originValue);
 for(let k=0;k<8;k++){const val=v[10+k];if(val&&String(val).trim())set('Görsel '+(k+1),String(val).trim());}
 const sourceHeaderMap=new Map(headers.map((h,idx)=>[norm(h),idx]));
@@ -114,6 +125,7 @@ const warnings=[];
 if(unmatchedAttributes.length)warnings.push('Kaynak Excel’de karşılığı bulunmayan kategori özellikleri: '+unmatchedAttributes.join(', '));
 if(originMissing)warnings.push('Menşei bilgisi bazı ürünlerde kaynak Excel’de boş veya bulunamadı.');
 if(missing.length)warnings.push('Bulunamayan model kodları: '+missing.join(', '));
+if(genderWarnings.size)warnings.push('Trendyol’un izin verdiği üç cinsiyet değerine eşleştirilemeyen kaynak değerler boş bırakıldı: '+Array.from(genderWarnings).join(', '));
 out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi.';
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
 </script></body></html>
