@@ -92,31 +92,34 @@ DH2987-101</textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına 
 
 <section class="panel" id="opportunityPanel" hidden>
  <h2>Trendyol Fırsat Bulucu</h2>
- <p class="op-intro">Trendyol arama ve ürün sayfalarından Ctrl+A → Ctrl+C ile aldığın metni yapıştır. Sistem yükselen ilanları bulur, stok kodlarınla eşleştirir ve gerçek varyant açılımlarını listeler. Veriler tarayıcıda işlenir.</p>
- <div class="op-note">Bu araç ilanları otomatik açmaz. Yalnızca gerçekten farklı ürün/renk varyantlarını ve stokta doğrulanabilen model kodlarını önerir; aynı ürünü sırf farklı başlıkla tekrar listelemeyi önermez. Yükseliş formülü ve kâr hesabı tahmini karar desteğidir.</div>
- <h3 style="font-size:15px;margin:20px 0 10px">1. Ham Trendyol metinleri</h3>
+ <p class="op-intro">Trendyol arama ve ürün sayfalarından Ctrl+A → Ctrl+C ile aldığın metni yapıştır. Sistem yapıştırdığın ürün JSON verilerini ve sayfa metinlerini birleştirir. Ürün adı, fiyat, puan, yorum ve varsa favori sayısını gösterir. Veriler tarayıcıda işlenir.</p>
+ <div class="op-note">Bu araç ilanları otomatik açmaz. Satıcı ve stok bilgileri kullanılmaz. Eksik görüntülenme / sepete ekleme verileri tahmin edilmez. Aynı ürünü sırf farklı başlıkla tekrar listelemeyi önermez.</div>
+ <h3 style="font-size:15px;margin:20px 0 10px">1. Trendyol verilerini içe aktar</h3>
+ <div class="field"><label for="opJsonText">Trendyol Network JSON yanıtları</label><textarea id="opJsonText" rows="8" placeholder="Ürün listesinin JSON yanıtını ve socialProofs JSON yanıtını buraya yapıştır. İkisini de aynı alana art arda değil, tek bir JSON nesnesi olarak ekle; ayrı yanıtlar için aşağıdaki alanı kullan."></textarea><span class="hint">Ürün listesi JSON: ürün adı, ürün ID'si, fiyat, puan ve yorumlar. socialProofs JSON: favori sayısı ve ilan bilgileri. Cookie / Authorization başlıklarını buraya yapıştırma.</span></div>
+ <div class="field" style="margin-top:10px"><label for="opSocialJsonText">socialProofs JSON (ayrı yanıt)</label><textarea id="opSocialJsonText" rows="5" placeholder='{"isSuccess":true,"data":{"socialProofs":{...}}}'></textarea></div>
+ <h3 style="font-size:15px;margin:20px 0 10px">2. Ek metin verileri (isteğe bağlı)</h3>
  <div class="field"><label for="opSearchText">Arama / sıralama sayfası metni (Ctrl+A → Ctrl+C)</label><textarea id="opSearchText" rows="9" placeholder="Trendyol arama sonuçları sayfasındaki tüm metni buraya yapıştır. Birden fazla sayfayı art arda ekleyebilirsin."></textarea></div>
  <div class="field" style="margin-top:12px"><label for="opProductText">Ürün detay sayfası metinleri (isteğe bağlı)</label><textarea id="opProductText" rows="6" placeholder="Ürün sayfalarından kopyaladığın fiyat, yorum, son 24 saatte görüntülenme, satıcı sayısı ve model/renk kodu bilgilerini buraya ekle."></textarea></div>
- <h3 style="font-size:15px;margin:22px 0 10px">2. Stok ve kârlılık ayarları</h3>
+ <h3 style="font-size:15px;margin:22px 0 10px">3. Kârlılık ayarları</h3>
  <div class="grid">
   <div class="field"><label for="opQueries">Arama sorguları (isteğe bağlı, her satıra bir sorgu)</label><textarea id="opQueries" rows="5" placeholder="Örn. Nike Court Borough&#10;Adidas Samba"></textarea><span class="hint">Sorgular rapora not olarak eklenir; araç web'de otomatik arama yapmaz.</span></div>
   <div class="field"><label for="opCommission">Komisyon (%)</label><input id="opCommission" type="number" min="0" max="100" step="0.1" value="15"></div>
   <div class="field"><label for="opCargo">Kargo (TL)</label><input id="opCargo" type="number" min="0" step="0.01" value="60"></div>
   <div class="field"><label for="opCost">Birim maliyet (TL) – isteğe bağlı</label><input id="opCost" type="number" min="0" step="0.01" placeholder="Boş bırakılırsa kâr hesaplanmaz"></div>
-  <div class="field"><label for="opMinAdds">Minimum 3 günlük ekleme</label><input id="opMinAdds" type="number" min="0" value="100"></div>
+  
  </div>
  <div class="actions"><button type="button" id="opAnalyze">Fırsatları bul</button><button type="button" class="secondary" id="opSaveSnapshot">Bugünü kaydet</button><button type="button" class="secondary" id="opCopy" disabled>Tabloyu kopyala</button><button type="button" class="secondary" id="opExport" disabled>Excel'e aktar</button></div>
  <div id="opStatus" class="status">Ham metinleri yapıştırıp Fırsatları bul düğmesine bas.</div>
  <section id="opResults" hidden>
   <div class="op-kpis">
-   <div class="op-kpi"><strong id="opKpiFamilies">0</strong><span>Bulunan ilan</span></div>
-   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>24 saat görüntülenme verisi</span></div>
-   <div class="op-kpi"><strong id="opKpiCart">0</strong><span>Yükselen ilan</span></div>
-   <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>🔥 Fırsat</span></div>
+   <div class="op-kpi"><strong id="opKpiFamilies">0</strong><span>Bulunan ürün</span></div>
+   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>Favori bilgisi bulunan ürün</span></div>
+   <div class="op-kpi"><strong id="opKpiCart">0</strong><span>24 saat görüntülenme</span></div>
+   <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>3 günlük sepete ekleme</span></div>
   </div>
-  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Popüler / Yükselen İlanlar</b><span id="opResultsMeta" class="hint"></span></div><div class="op-sort-toolbar"><span>Listeyi sırala:</span><button type="button" id="opViewsSortControl" class="op-sort-btn" onclick="sortOpportunityViews()">24 saat görüntülenme: en yüksek önce ↓</button></div>
-  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün kodu / renk</th><th>3 gün ekleme</th><th>24 sa. görüntülenme</th><th>Yükseliş</th><th>Fiyat / kâr</th><th>Δ ekleme</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
-  <p class="hint">Yükseliş = 3 günlük ekleme ÷ (yorum + 10). 🔥 = Yükseliş en az 5 ve 3 günlük ekleme en az 150. Eksik metrikler tahmin edilmez, boş gösterilir. Kâr; satış fiyatı − komisyon − kargo − birim maliyet formülüdür.</p>
+  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Trendyol Ürün Verileri</b><span id="opResultsMeta" class="hint"></span></div>
+  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün ID</th><th>3 gün sepete ekleme</th><th>24 sa. görüntülenme</th><th>Favori</th><th>Puan / yorum</th><th>Fiyat / kâr</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
+  <p class="hint">24 saatlik görüntülenme ve son 3 günlük sepete ekleme verileri henüz kaynak JSON’da bulunamadı; gerçek veri gelene kadar boş gösterilir. Favori sayısı toplam favoridir, sepete ekleme ile karıştırılmaz. Kâr; satış fiyatı − komisyon − kargo − birim maliyet formülüdür.</p>
  </section>
 </section>
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
