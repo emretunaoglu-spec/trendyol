@@ -84,9 +84,9 @@ export default {
         });
         const body = await upstream.text();
         const contentType = upstream.headers.get("Content-Type") || "";
-        const looksJson = /json/i.test(contentType) || /^[\\s\\uFEFF]*[\\[{]/.test(body);
+        const looksJson = /json/i.test(contentType) || /^[\s\uFEFF]*[\[{]/.test(body);
         if (!upstream.ok || !looksJson) {
-          const preview = body.replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<style[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 500);
+          const preview = body.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500);
           return Response.json({
             error: "Trendyol sunucusu ürün verisi yerine engelleme veya farklı bir yanıt döndürdü.",
             upstreamStatus: upstream.status,
