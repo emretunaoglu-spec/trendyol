@@ -10,7 +10,7 @@
 .app-tab{flex:1;background:transparent;color:#566174;padding:12px;border-radius:9px}
 .app-tab.active{background:#fff;color:#1f2937;box-shadow:0 1px 4px #18223018}
 [hidden]{display:none!important}
-#opportunityPanel .op-intro{color:#687080;font-size:13px;line-height:1.6}
+.op-history-panel{margin-top:22px;padding:18px;border:1px solid #e6eaf0;border-radius:13px;background:#fbfcfe}.op-history-grid{display:grid;grid-template-columns:1fr 1.5fr;gap:12px;margin-top:12px}.op-history-panel .op-table-wrap{overflow:auto;border:1px solid #e8ecf1;border-radius:9px;background:#fff}.op-history-panel table{width:100%;border-collapse:collapse;font-size:12px}.op-history-panel th,.op-history-panel td{padding:10px;border-bottom:1px solid #edf0f4;text-align:left;white-space:nowrap}.op-history-panel th{font-size:10px;letter-spacing:.04em;color:#687080;background:#f7f8fa}.op-history-panel td small{display:block;color:#788292;margin-top:3px;white-space:normal}.op-history-panel>p{margin:12px 0 0;line-height:1.5}@media(max-width:760px){.op-history-grid{grid-template-columns:1fr}}#opportunityPanel .op-intro{color:#687080;font-size:13px;line-height:1.6}
 .op-upload-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .op-upload{border:1px dashed #c9ced8;border-radius:11px;padding:14px;background:#fbfcfd;min-width:0}
 .op-upload label{display:block;margin-bottom:8px}
@@ -172,6 +172,14 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
   <div class="op-insight-strip"><span class="op-insight-icon">✦</span><div><b>Veri güvenilirliği</b><p>Favori, yorum ve puan toplam göstergelerdir. Günlük görüntülenme ve sepete ekleme verileri kaynakta yoksa tahmin edilmez.</p></div></div>
   <div class="op-results-toolbar"><div><span class="op-eyebrow">ÜRÜN ANALİZİ</span><h3>İlan karşılaştırması</h3><span id="opResultsMeta" class="hint"></span></div><div class="op-controls"><input id="opTableSearch" type="search" placeholder="Ürün adı veya ID ara…" aria-label="Ürünlerde ara"><select id="opSortSelect" aria-label="Sıralama"><option value="default">Varsayılan sıralama</option><option value="priceDesc">Fiyat: yüksekten düşüğe</option><option value="priceAsc">Fiyat: düşükten yükseğe</option><option value="ratingDesc">Puan: yüksekten düşüğe</option><option value="commentsDesc">Yorum: çoktan aza</option><option value="favoriteDesc">Favori: çoktan aza</option></select></div></div>
   <div class="op-table-wrap op-main-table"><table><thead><tr><th>ÜRÜN</th><th>ÜRÜN ID</th><th>3 GÜN SEPET</th><th>24 SAAT GÖRÜNTÜLEME</th><th>FAVORİ</th><th>PUAN / YORUM</th><th>FİYAT / TAHMİNİ KÂR</th><th>ÜRÜN</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
+  <section class="op-history-panel">
+   <div class="op-results-toolbar"><div><span class="op-eyebrow">ZAMAN İÇİNDE TAKİP</span><h3>Fiyat ve performans geçmişi</h3><span id="opHistoryCount" class="hint">Henüz kayıt yok</span></div><span class="hint">Kayıtlar yalnızca bu tarayıcıda saklanır.</span></div>
+   <div class="op-history-grid">
+    <div class="op-table-wrap"><table><thead><tr><th>KAYIT TARİHİ</th><th>ÜRÜN</th><th>ORTAK ÜRÜN</th></tr></thead><tbody id="opHistoryBody"></tbody></table></div>
+    <div class="op-table-wrap"><table><thead><tr><th>ÜRÜN / ID</th><th>FİYAT DEĞİŞİMİ</th><th>FAVORİ DEĞİŞİMİ</th><th>YORUM DEĞİŞİMİ</th></tr></thead><tbody id="opHistoryChanges"></tbody></table></div>
+   </div>
+   <p class="hint">Değişimler, en son kaydettiğin önceki ürün kaydıyla karşılaştırılır. Bu özellik günlük görüntülenme veya sepete ekleme verisi üretmez; yalnızca gerçekten alınmış iki kayıt arasındaki farkı gösterir.</p>
+  </section>
   <div class="op-footnote"><b>Nasıl okunmalı?</b> Sepete ekleme ve görüntülenme alanları yalnızca doğrulanmış kaynak verisi geldiğinde dolar. Kâr hesabı, satış fiyatından komisyon, kargo ve girilmiş birim maliyetin çıkarılmasıyla yapılır; kampanya ve diğer kesintiler dahil olmayabilir.</div>
  </section>
 </section>
@@ -347,5 +355,5 @@ window.sortOpportunityViews=function(){
  const btn=document.getElementById('opViewsSortControl');if(btn)btn.textContent=label;
  const status=document.getElementById('opStatus');if(status)status.textContent='Sıralama değişti: '+label;
 };
-</script><script src="/opportunity.js?v=20261224-studio1" defer></script>
+</script><script src="/opportunity.js?v=20261224-history1" defer></script>
 </body></html>
