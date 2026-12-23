@@ -68,6 +68,56 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 @media(max-width:900px){#opportunityPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:780px}}
 @media(max-width:600px){body:has(#opportunityPanel:not([hidden])){padding:8px 6px}body:has(#opportunityPanel:not([hidden])) .panel{padding:10px}#opportunityPanel .grid{grid-template-columns:1fr}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:760px}}
 
+
+/* Opportunity Studio — premium analytics workspace */
+#opportunityPanel{border:0;background:transparent;padding:0!important;box-shadow:none}
+#opportunityPanel>h2{font-size:25px;letter-spacing:-.7px;margin:4px 0 6px}
+#opportunityPanel>.op-intro{max-width:850px;font-size:14px;margin:0 0 16px}
+#opportunityPanel .op-note{background:#fff;border:1px solid #e6eaf0;border-left:3px solid #64748b;color:#586273;border-radius:12px;padding:13px 16px}
+#opportunityPanel>h3{font-size:13px!important;letter-spacing:.02em;color:#384457;margin:22px 0 10px!important}
+#opportunityPanel .field label{font-size:12px;color:#536074}
+#opportunityPanel input,#opportunityPanel textarea,#opportunityPanel select{border:1px solid #dfe4eb;border-radius:10px;background:#fff;transition:border-color .15s,box-shadow .15s}
+#opportunityPanel input:focus,#opportunityPanel textarea:focus,#opportunityPanel select:focus{outline:0;border-color:#8294ad;box-shadow:0 0 0 3px #8294ad20}
+#opportunityPanel #opFetchUrl,#opportunityPanel #opAnalyze{background:#202d40;color:#fff;border-radius:10px;padding:11px 17px}
+#opportunityPanel .actions .secondary{background:#fff;border:1px solid #dfe4eb;color:#334155}
+#opportunityPanel #opStatus{padding:11px 13px;border:1px solid #e6eaf0;border-radius:10px;background:#fff;font-size:12px}
+#opportunityPanel #opResults{margin-top:22px;padding:22px;background:#fff;border:1px solid #e5e9ef;border-radius:17px;box-shadow:0 8px 30px #18223008}
+#opportunityPanel .op-dashboard-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+#opportunityPanel .op-dashboard-head h3,#opportunityPanel .op-results-toolbar h3{font-size:19px;letter-spacing:-.4px;margin:4px 0}
+#opportunityPanel .op-dashboard-head p{font-size:12px;color:#7a8493;margin:0}
+#opportunityPanel .op-eyebrow{font-size:10px;font-weight:800;letter-spacing:1.1px;color:#8993a2}
+#opportunityPanel .op-live-dot{font-size:11px;color:#526579;background:#f1f5f8;border:1px solid #e3eaf0;border-radius:30px;padding:7px 11px}
+#opportunityPanel .op-live-dot:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#39966c;margin:0 7px 1px 0}
+#opportunityPanel .op-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}
+#opportunityPanel .op-kpi{background:#fafbfd;border:1px solid #e9edf2;border-radius:13px;padding:15px 16px;min-width:0}
+#opportunityPanel .op-kpi span{font-size:10px;font-weight:750;letter-spacing:.6px;color:#7d8796}
+#opportunityPanel .op-kpi strong{font-size:27px;line-height:1.35;letter-spacing:-.8px;color:#202b3b}
+#opportunityPanel .op-kpi small{display:block;font-size:10px;color:#929baa;margin-top:3px}
+#opportunityPanel .op-insight-strip{display:flex;gap:11px;align-items:flex-start;background:#f7f9fb;border:1px solid #edf0f4;border-radius:11px;padding:12px 14px;margin:0 0 24px}
+#opportunityPanel .op-insight-icon{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:#e9eef4;color:#50647b;flex:none}
+#opportunityPanel .op-insight-strip b{font-size:12px;color:#3d4a5d}
+#opportunityPanel .op-insight-strip p{font-size:11px;color:#7c8796;margin:3px 0 0;line-height:1.5}
+#opportunityPanel .op-results-toolbar{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #edf0f4}
+#opportunityPanel .op-results-toolbar h3{margin-bottom:2px}
+#opportunityPanel .op-controls{display:flex;gap:8px;flex-wrap:wrap;min-width:min(100%,420px)}
+#opportunityPanel .op-controls input{min-width:190px;flex:1}
+#opportunityPanel .op-controls select{min-width:205px;flex:1}
+#opportunityPanel .op-controls input,#opportunityPanel .op-controls select{font-size:11px;padding:9px 11px}
+#opportunityPanel .op-table-wrap{margin-top:10px}
+#opportunityPanel .op-main-table table{min-width:940px;table-layout:auto;border-collapse:separate;border-spacing:0;font-size:11px}
+#opportunityPanel .op-main-table th{background:#f8fafc;color:#788394;font-size:9px;letter-spacing:.45px;font-weight:800;padding:12px 10px;border-bottom:1px solid #e9edf2}
+#opportunityPanel .op-main-table td{padding:13px 10px;border-bottom:1px solid #f0f2f5;color:#455164;vertical-align:middle}
+#opportunityPanel .op-main-table tbody tr:hover{background:#fafbfd}
+#opportunityPanel .op-main-table td:first-child{min-width:210px;max-width:310px;color:#263447}
+#opportunityPanel .op-main-table td:first-child b{font-size:11px;line-height:1.45}
+#opportunityPanel .op-main-table td small{font-size:10px;color:#8b95a3;line-height:1.45}
+#opportunityPanel .op-main-table a{display:inline-flex;margin:0;color:#3f617f;font-weight:750;text-decoration:none;white-space:nowrap}
+#opportunityPanel .op-main-table a:hover{text-decoration:underline}
+#opportunityPanel .op-footnote{font-size:10px;line-height:1.6;color:#8993a1;padding-top:14px}
+#opportunityPanel .op-footnote b{color:#596678}
+#opportunityPanel .op-empty{padding:28px!important;text-align:center!important;color:#8b95a3!important}
+@media(max-width:760px){#opportunityPanel #opResults{padding:14px;border-radius:13px}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-dashboard-head{align-items:center}#opportunityPanel .op-results-toolbar{align-items:stretch}#opportunityPanel .op-controls{min-width:100%}}
+
 </style>
 </head>
 <body><main class="wrap">
@@ -112,15 +162,17 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
  <div class="actions"><button type="button" id="opAnalyze">Fırsatları bul</button><button type="button" class="secondary" id="opSaveSnapshot">Bugünü kaydet</button><button type="button" class="secondary" id="opCopy" disabled>Tabloyu kopyala</button><button type="button" class="secondary" id="opExport" disabled>Excel'e aktar</button></div>
  <div id="opStatus" class="status">Ham metinleri yapıştırıp Fırsatları bul düğmesine bas.</div>
  <section id="opResults" hidden>
+  <div class="op-dashboard-head"><div><span class="op-eyebrow">PERFORMANS ÖZETİ</span><h3>Ürün portföyün</h3><p>Yüklediğin Trendyol verilerinden çıkarılan doğrulanabilir göstergeler.</p></div><span class="op-live-dot">Yerel analiz</span></div>
   <div class="op-kpis">
-   <div class="op-kpi"><strong id="opKpiFamilies">0</strong><span>Bulunan ürün</span></div>
-   <div class="op-kpi"><strong id="opKpiMissing">0</strong><span>Favori bilgisi bulunan ürün</span></div>
-   <div class="op-kpi"><strong id="opKpiCart">0</strong><span>24 saat görüntülenme</span></div>
-   <div class="op-kpi"><strong id="opKpiHigh">0</strong><span>3 günlük sepete ekleme</span></div>
+   <div class="op-kpi"><span>TOPLAM ÜRÜN</span><strong id="opKpiFamilies">0</strong><small>Analize dahil edilen ilan</small></div>
+   <div class="op-kpi"><span>FİYATI BULUNAN</span><strong id="opKpiMissing">0</strong><small>Fiyat bilgisi mevcut</small></div>
+   <div class="op-kpi"><span>PUANI BULUNAN</span><strong id="opKpiCart">0</strong><small>Müşteri puanı mevcut</small></div>
+   <div class="op-kpi"><span>FAVORİ VERİSİ</span><strong id="opKpiHigh">0</strong><small>Toplam favori bilgisi mevcut</small></div>
   </div>
-  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><b>Trendyol Ürün Verileri</b><span id="opResultsMeta" class="hint"></span></div>
-  <div class="op-table-wrap op-main-table"><table><thead><tr><th>Ürün</th><th>Ürün ID</th><th>3 gün sepete ekleme</th><th>24 sa. görüntülenme</th><th>Favori</th><th>Puan / yorum</th><th>Fiyat / kâr</th><th>Ürün bağlantısı</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
-  <p class="hint">24 saatlik görüntülenme ve son 3 günlük sepete ekleme verileri henüz kaynak JSON’da bulunamadı; gerçek veri gelene kadar boş gösterilir. Favori sayısı toplam favoridir, sepete ekleme ile karıştırılmaz. Kâr; satış fiyatı − komisyon − kargo − birim maliyet formülüdür.</p>
+  <div class="op-insight-strip"><span class="op-insight-icon">✦</span><div><b>Veri güvenilirliği</b><p>Favori, yorum ve puan toplam göstergelerdir. Günlük görüntülenme ve sepete ekleme verileri kaynakta yoksa tahmin edilmez.</p></div></div>
+  <div class="op-results-toolbar"><div><span class="op-eyebrow">ÜRÜN ANALİZİ</span><h3>İlan karşılaştırması</h3><span id="opResultsMeta" class="hint"></span></div><div class="op-controls"><input id="opTableSearch" type="search" placeholder="Ürün adı veya ID ara…" aria-label="Ürünlerde ara"><select id="opSortSelect" aria-label="Sıralama"><option value="default">Varsayılan sıralama</option><option value="priceDesc">Fiyat: yüksekten düşüğe</option><option value="priceAsc">Fiyat: düşükten yükseğe</option><option value="ratingDesc">Puan: yüksekten düşüğe</option><option value="commentsDesc">Yorum: çoktan aza</option><option value="favoriteDesc">Favori: çoktan aza</option></select></div></div>
+  <div class="op-table-wrap op-main-table"><table><thead><tr><th>ÜRÜN</th><th>ÜRÜN ID</th><th>3 GÜN SEPET</th><th>24 SAAT GÖRÜNTÜLEME</th><th>FAVORİ</th><th>PUAN / YORUM</th><th>FİYAT / TAHMİNİ KÂR</th><th>ÜRÜN</th></tr></thead><tbody id="opResultsBody"></tbody></table></div>
+  <div class="op-footnote"><b>Nasıl okunmalı?</b> Sepete ekleme ve görüntülenme alanları yalnızca doğrulanmış kaynak verisi geldiğinde dolar. Kâr hesabı, satış fiyatından komisyon, kargo ve girilmiş birim maliyetin çıkarılmasıyla yapılır; kampanya ve diğer kesintiler dahil olmayabilir.</div>
  </section>
 </section>
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
@@ -295,5 +347,5 @@ window.sortOpportunityViews=function(){
  const btn=document.getElementById('opViewsSortControl');if(btn)btn.textContent=label;
  const status=document.getElementById('opStatus');if(status)status.textContent='Sıralama değişti: '+label;
 };
-</script><script src="/opportunity.js?v=20261223-workerproxy1" defer></script>
+</script><script src="/opportunity.js?v=20261224-studio1" defer></script>
 </body></html>
