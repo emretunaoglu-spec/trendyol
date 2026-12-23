@@ -89,18 +89,24 @@ function enrich(items){
 let results=[];
 let sortKey='rise',sortDirection=-1;
 function render(){
- const rows=results;
- $('opKpiFamilies').textContent=rows.length;
- $('opKpiMissing').textContent=rows.filter(x=>x.favoriteDisplay).length;
- $('opKpiCart').textContent=rows.filter(x=>x.views!==null).length;
- $('opKpiHigh').textContent=rows.filter(x=>x.adds!==null).length;
- $('opResultsMeta').textContent=rows.length+' ürün bulundu · '+rows.filter(x=>x.price!==null).length+' üründe fiyat mevcut';
- $('opResultsBody').innerHTML=rows.map(p=>{
+ const all=results;
+ $('opKpiFamilies').textContent=all.length.toLocaleString('tr-TR');
+ $('opKpiMissing').textContent=all.filter(x=>x.price!==null).length.toLocaleString('tr-TR');
+ $('opKpiCart').textContent=all.filter(x=>x.rating!==null&&x.rating!==undefined&&Number.isFinite(Number(x.rating))).length.toLocaleString('tr-TR');
+ $('opKpiHigh').textContent=all.filter(x=>x.favoriteDisplay).length.toLocaleString('tr-TR');
+ const query=clean($('opTableSearch')?.value||'').toLocaleLowerCase('tr');
+ const mode=$('opSortSelect')?.value||'default';
+ let rows=all.filter(p=>!query||(p.name+' '+(p.productId||p.code||'')).toLocaleLowerCase('tr').includes(query));
+ const value=(p,k)=>p[k]===null||p[k]===undefined?-Infinity:Number(p[k]);
+ const sorters={priceDesc:(a,b)=>value(b,'price')-value(a,'price'),priceAsc:(a,b)=>value(a,'price')-value(b,'price'),ratingDesc:(a,b)=>value(b,'rating')-value(a,'rating'),commentsDesc:(a,b)=>value(b,'comments')-value(a,'comments'),favoriteDesc:(a,b)=>value(b,'favorite')-value(a,'favorite')};
+ if(sorters[mode])rows=[...rows].sort(sorters[mode]);
+ $('opResultsMeta').textContent=rows.length+' / '+all.length+' ürün · '+all.filter(x=>x.price!==null).length+' fiyat · '+all.filter(x=>x.rating!==null&&x.rating!==undefined).length+' puan';
+ $('opResultsBody').innerHTML=rows.length?rows.map(p=>{
   const link=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):(p.productId?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.productId):'');
   const labels=p.labels?.length?p.labels.slice(0,2).join(' · '):'';
-  return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(labels)+'</small></td><td>'+esc(p.productId||p.code||'—')+'</td><td>—</td><td>—</td><td>'+(p.favoriteDisplay?esc(p.favoriteDisplay):'—')+'</td><td>'+(p.rating===null||p.rating===undefined||!Number.isFinite(Number(p.rating))?'—':Number(p.rating).toFixed(2))+' <small>'+(p.comments??0)+' yorum</small></td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(link?'<a target="_blank" rel="noopener" href="'+esc(link)+'">Ürünü aç ↗</a>':'—')+'</td></tr>';
- }).join('');
- $('opResults').hidden=false;$('opCopy').disabled=!rows.length;$('opExport').disabled=!rows.length;
+  return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(labels)+'</small></td><td>'+esc(p.productId||p.code||'—')+'</td><td>'+(p.adds===null?'—':esc(p.adds))+'</td><td>'+(p.views===null?'—':esc(p.views))+'</td><td>'+(p.favoriteDisplay?esc(p.favoriteDisplay):'—')+'</td><td>'+(p.rating===null||p.rating===undefined||!Number.isFinite(Number(p.rating))?'—':Number(p.rating).toFixed(2))+' <small>'+(p.comments??0)+' yorum</small></td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(link?'<a target="_blank" rel="noopener" href="'+esc(link)+'">Ürünü aç ↗</a>':'—')+'</td></tr>';
+ }).join(''):'<tr><td class="op-empty" colspan="8">Aramana uygun ürün bulunamadı.</td></tr>';
+ $('opResults').hidden=false;$('opCopy').disabled=!all.length;$('opExport').disabled=!all.length;
 }
 function saveSnapshot(){
  const raw=[...parseJsonPayload($('opJsonText').value),...parseJsonPayload($('opSocialJsonText').value),...parseText($('opSearchText').value),...parseText($('opProductText').value)],items=dedupe(raw),snap={};
@@ -167,6 +173,8 @@ function init(){
  const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];
  tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları bul ve performanslarını karşılaştır.'}));
  $('opAnalyze').onclick=analyze;
+ $('opTableSearch')?.addEventListener('input',render);
+ $('opSortSelect')?.addEventListener('change',render);
  $('opFetchUrl').onclick=fetchFromSearchUrl;
 
  $('opSaveSnapshot').onclick=saveSnapshot;
