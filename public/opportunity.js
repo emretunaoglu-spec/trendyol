@@ -94,9 +94,9 @@ function signedMoney(v){
  return '0,00 TL';
 }
 function enrich(items){
- const comm=(Number($('opCommission').value)||0)/100,cargo=Number($('opCargo').value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
+ const comm=(Number($('opCommission').value)||0)/100,campaign=(Number($('opCampaign')?.value)||0)/100,withholding=(Number($('opWithholding')?.value)||0)/100,cargo=Number($('opCargo').value)||0,service=Number($('opService')?.value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
  return items.map(p=>{
-  const eligible=true,profit=p.price===null||cost===null?null:p.price-p.price*comm-cargo-cost;
+  const eligible=true,profit=p.price===null||cost===null?null:p.price-p.price*comm-p.price*campaign-p.price*withholding-cargo-service-cost;
   const key=norm(p.productId||p.code||p.name),prev=latestSavedItem(key);
   const delta=prev?{
    price:p.price!==null&&prev.price!==null?p.price-prev.price:null,
@@ -191,16 +191,16 @@ function analyze(){
  }catch(e){setStatus(e.message||String(e),true)}
 }
 function copyTable(){
- const headers=['Ürün','Ürün ID','3 gün sepete ekleme','24 saat görüntülenme','Favori','Puan','Yorum','Fiyat TL','Tahmini Kâr TL','Ürün bağlantısı'];
- const rows=results.map(p=>[p.name,p.productId||p.code,'—','—',p.favoriteDisplay,p.rating??'',p.comments??0,p.price??'',p.profit===null?'Maliyet gir':p.profit,p.url||'']);
+ const headers=['Ürün','Ürün ID','3 gün sepete ekleme','24 saat görüntülenme','Favori','Puan','Yorum','Fiyat TL','Tahmini Kâr TL','Önceki fiyat farkı TL','Favori farkı','Yorum farkı','Ürün bağlantısı'];
+ const rows=results.map(p=>[p.name,p.productId||p.code,'—','—',p.favoriteDisplay,p.rating??'',p.comments??0,p.price??'',p.profit===null?'Maliyet gir':p.profit,p.delta?.price??'',p.delta?.favorite??'',p.delta?.comments??'',p.url||'']);
  const t=[headers,...rows].map(r=>r.map(x=>String(x??'')).join('\\t')).join('\\n');
  navigator.clipboard.writeText(t).then(()=>setStatus('Tablo panoya kopyalandı.')).catch(()=>setStatus('Tarayıcı pano erişimini engelledi; Excel aktarımını kullan.',true));
 }
 async function exportXlsx(){
  const wb=new ExcelJS.Workbook(),ws=wb.addWorksheet('Fırsat İlanlar');
- const commission=Number($('opCommission').value)||0,cargo=Number($('opCargo').value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
- ws.addRow(['Ürün','Ürün ID','3 Günlük Sepete Ekleme','24 Saat Görüntülenme','Favori','Puan','Yorum','Fiyat TL','Tahmini Kâr TL','Komisyon %','Kargo TL','Birim Maliyet TL','Arama Sorguları','Ürün Bağlantısı']);
- for(const p of results)ws.addRow([p.name,p.productId||p.code,'—','—',p.favoriteDisplay,p.rating??'',p.comments??0,p.price??'',p.profit,commission,cargo,cost,$('opQueries').value,p.url||'']);
+ const commission=Number($('opCommission').value)||0,campaign=Number($('opCampaign')?.value)||0,withholding=Number($('opWithholding')?.value)||0,cargo=Number($('opCargo').value)||0,service=Number($('opService')?.value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
+ ws.addRow(['Ürün','Ürün ID','3 Günlük Sepete Ekleme','24 Saat Görüntülenme','Favori','Puan','Yorum','Fiyat TL','Tahmini Kâr TL','Komisyon %','Kampanya %','Stopaj %','Kargo TL','Hizmet TL','Birim Maliyet TL','Önceki Fiyat Farkı TL','Favori Farkı','Yorum Farkı','Arama Sorguları','Ürün Bağlantısı']);
+ for(const p of results)ws.addRow([p.name,p.productId||p.code,'—','—',p.favoriteDisplay,p.rating??'',p.comments??0,p.price??'',p.profit,commission,campaign,withholding,cargo,service,cost,p.delta?.price??'',p.delta?.favorite??'',p.delta?.comments??'',$('opQueries').value,p.url||'']);
  ws.views=[{state:'frozen',ySplit:1}];ws.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};ws.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF25364A'}};ws.columns.forEach(c=>c.width=24);ws.autoFilter={from:{row:1,column:1},to:{row:1,column:ws.columnCount}};
  const buf=await wb.xlsx.writeBuffer(),url=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})),el=document.createElement('a');el.href=url;el.download='Trendyol_Firsat_Bulucu.xlsx';el.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
