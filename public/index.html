@@ -5,7 +5,7 @@
 <title>Trendyol Excel Hazırlayıcı</title>
 <style>
 :root{font-family:Inter,system-ui,Arial,sans-serif;color:#20242b;background:#f5f6f8}*{box-sizing:border-box}body{margin:0;padding:32px 16px}.wrap{max-width:900px;margin:auto}.head{margin-bottom:24px}.head h1{font-size:26px;margin:0 0 8px}.head p{color:#687080;margin:0}.panel{background:#fff;border:1px solid #e4e7ec;border-radius:14px;padding:22px;margin:14px 0}.panel h2{font-size:17px;margin:0 0 16px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;font-weight:650;color:#414957}input,textarea,select{font:inherit;border:1px solid #d5dae2;border-radius:8px;padding:11px;background:#fff;width:100%}textarea{min-height:118px;resize:vertical}
-#codes{min-height:320px;height:320px;max-height:68vh;overflow-y:auto;line-height:1.55;resize:vertical}#codes:focus{border-color:#64748b;box-shadow:0 0 0 3px #64748b1c;outline:0}.hint{font-size:12px;color:#7a8391;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:0;border-radius:9px;padding:11px 16px;font-weight:650;cursor:pointer;background:#202a38;color:#fff}button.secondary{background:#eef1f5;color:#273142}button:disabled{opacity:.45;cursor:not-allowed}.status{font-size:13px;color:#596273;white-space:pre-wrap;margin-top:12px}.catrow{display:flex;gap:8px;align-items:center;margin-top:10px}.catrow select{flex:1}.catrow button{white-space:nowrap}.file{padding:10px;border:1px dashed #c9ced8;border-radius:8px}.foot{font-size:12px;color:#7a8391;text-align:center;margin:20px 0}.preview{margin-top:14px;overflow-x:auto}.preview table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}.preview th,.preview td{padding:9px;border:1px solid #e4e7ec;text-align:left;vertical-align:top}.preview th{background:#f5f6f8}.preview td:first-child{min-width:190px}.preview td:last-child{min-width:230px}.preview-title{font-weight:700;color:#202a38}@media(max-width:650px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}body{padding:20px 12px}.panel{padding:16px}}
+#codes{display:none}.code-entry-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.code-count{font-size:12px;color:#64748b;font-weight:650}.code-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}.code-slot{position:relative}.code-slot span{display:block;font-size:11px;color:#8a93a2;margin:0 0 4px 2px}.code-slot input{height:46px;font-size:13px;font-weight:600;letter-spacing:.15px}.code-slot input:focus{outline:0;border-color:#64748b;box-shadow:0 0 0 3px #64748b1c}.code-slot input:not(:placeholder-shown){background:#f7f9fc;border-color:#b8c3d2}.code-tools{display:flex;gap:8px;align-items:center}.code-clear{padding:7px 10px;font-size:12px}@media(max-width:650px){.code-slots{grid-template-columns:repeat(2,minmax(0,1fr))}}.hint{font-size:12px;color:#7a8391;line-height:1.5}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}button{border:0;border-radius:9px;padding:11px 16px;font-weight:650;cursor:pointer;background:#202a38;color:#fff}button.secondary{background:#eef1f5;color:#273142}button:disabled{opacity:.45;cursor:not-allowed}.status{font-size:13px;color:#596273;white-space:pre-wrap;margin-top:12px}.catrow{display:flex;gap:8px;align-items:center;margin-top:10px}.catrow select{flex:1}.catrow button{white-space:nowrap}.file{padding:10px;border:1px dashed #c9ced8;border-radius:8px}.foot{font-size:12px;color:#7a8391;text-align:center;margin:20px 0}.preview{margin-top:14px;overflow-x:auto}.preview table{width:100%;border-collapse:collapse;font-size:12px;background:#fff}.preview th,.preview td{padding:9px;border:1px solid #e4e7ec;text-align:left;vertical-align:top}.preview th{background:#f5f6f8}.preview td:first-child{min-width:190px}.preview td:last-child{min-width:230px}.preview-title{font-weight:700;color:#202a38}@media(max-width:650px){.grid{grid-template-columns:1fr}.field.full{grid-column:auto}body{padding:20px 12px}.panel{padding:16px}}
 
 .app-tabs{display:flex;gap:8px;margin:18px 0 20px;padding:5px;background:#e9edf3;border-radius:12px}
 .app-tab{flex:1;background:transparent;color:#566174;padding:12px;border-radius:9px}
@@ -128,7 +128,7 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 <div class="field"><label for="source">Korayspor kaynak Excel’i</label><input class="file" id="source" type="file" accept=".xlsx,.xls"><span class="hint">Ürünlerin bulunduğu Excel dosyası.</span></div>
 <div class="field"><label for="template">Trendyol kategori Excel şablonu</label><input class="file" id="template" type="file" accept=".xlsx,.xls"><span class="hint">Trendyol’dan indirdiğin boş şablon.</span></div>
 </div><div id="fileStatus" class="status">Henüz dosya yüklenmedi.</div></section>
-<section class="panel"><h2>2. Model kodları</h2><div class="grid"><div class="field full"><label for="codes">Aktarılacak model kodları (kaynak Excel’de aranacak)</label><textarea id="codes" placeholder="Her satıra bir model kodu yaz. Örnek:&#10;130690-017&#10;DM0829-010"></textarea><span class="hint">Kaynak Excel’deki MODEL KODU alanına göre eşleştirme yapılır. Girilen her kodun tüm beden/barkod varyantları birlikte aktarılır. Kutucuk, yazdıkça otomatik büyür; uzun listelerde kutunun içinde sürekli aşağı kaydırman gerekmez.</span></div><div class="field full"><label for="outputModelCode">Model Kodu (çıktı Excel’inin B sütununa yazılacak)</label><input id="outputModelCode" placeholder="B sütununa yazılacak model kodunu gir"></div></div></section>
+<section class="panel"><h2>2. Model kodları</h2><div class="grid"><div class="field full"><div class="code-entry-head"><label for="codeSlot1">Aktarılacak model kodları (her kutuya bir model kodu)</label><div class="code-tools"><span class="code-count" id="codeCount">0 / 20 dolu</span><button type="button" class="secondary code-clear" id="clearCodeSlots">Tümünü temizle</button></div></div><div class="code-slots" id="codeSlots" aria-label="20 model kodu giriş alanı"></div><textarea id="codes" aria-hidden="true" tabindex="-1"></textarea><span class="hint">20 ayrı kutuya tek tek kod girebilirsin. Bir kutuya birden fazla kod yapıştırırsan otomatik olarak sonraki kutulara dağıtılır. Enter sonraki kutuya geçirir. Kaynak Excel’deki MODEL KODU alanına göre eşleştirme yapılır; her kodun tüm beden/barkod varyantları aktarılır.</span></div><div class="field full"><label for="outputModelCode">Model Kodu (çıktı Excel’inin B sütununa yazılacak)</label><input id="outputModelCode" placeholder="B sütununa yazılacak model kodunu gir"></div></div></section>
 <section class="panel"><h2>3. Kategori seçimi</h2><div class="grid">
 <div class="field"><label for="category">Kayıtlı kategori</label><select id="category"><option value="">Kategori seç</option></select></div>
 <div class="field"><label for="brand">Marka</label><input id="brand" placeholder="Örn. Nike"></div>
@@ -362,16 +362,30 @@ window.sortOpportunityViews=function(){
 </script><script>
 (function(){
  const setup=()=>{
-  const box=document.getElementById('codes');if(!box)return;
-  const resize=()=>{
-   box.style.height='auto';
-   const max=Math.floor(window.innerHeight*.68);
-   box.style.height=Math.min(Math.max(box.scrollHeight,320),max)+'px';
-   box.style.overflowY=box.scrollHeight>max?'auto':'hidden';
-  };
-  box.addEventListener('input',resize);
-  window.addEventListener('resize',resize);
-  resize();
+  const hidden=document.getElementById('codes'),grid=document.getElementById('codeSlots'),count=document.getElementById('codeCount');
+  if(!hidden||!grid||grid.dataset.ready)return;grid.dataset.ready='1';
+  const fields=[];
+  for(let i=0;i<20;i++){
+   const wrap=document.createElement('label');wrap.className='code-slot';wrap.innerHTML='<span>MODEL '+String(i+1).padStart(2,'0')+'</span>';
+   const input=document.createElement('input');input.type='text';input.id='codeSlot'+(i+1);input.placeholder='Model kodu';input.autocomplete='off';input.spellcheck=false;input.setAttribute('aria-label','Model kodu '+(i+1));
+   wrap.appendChild(input);grid.appendChild(wrap);fields.push(input);
+  }
+  const values=()=>fields.map(x=>x.value.trim()).filter(Boolean);
+  const sync=()=>{const list=values();hidden.value=list.join('\n');count.textContent=list.length+' / 20 dolu';};
+  fields.forEach((input,index)=>{
+   input.addEventListener('input',sync);
+   input.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();fields[Math.min(index+1,19)].focus();}
+    if(e.key==='Backspace'&&!input.value&&index>0)fields[index-1].focus();
+   });
+   input.addEventListener('paste',e=>{
+    const raw=(e.clipboardData||window.clipboardData).getData('text');
+    const pasted=raw.split(/[\n,;\t]+/).map(x=>x.trim()).filter(Boolean);
+    if(pasted.length>1){e.preventDefault();pasted.slice(0,20-index).forEach((v,n)=>fields[index+n].value=v);sync();fields[Math.min(index+pasted.length,19)].focus();}
+   });
+  });
+  document.getElementById('clearCodeSlots').addEventListener('click',()=>{fields.forEach(x=>x.value='');sync();fields[0].focus();});
+  sync();
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup,{once:true});else setup();
 })();
