@@ -74,17 +74,78 @@ function parseJsonPayload(raw){
  return [...byId.values()];
 }
 
+const HISTORY_KEY='ty_finder_history_v1';
+function readHistory(){
+ try{const v=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]');return Array.isArray(v)?v:[]}catch{return []}
+}
+function latestSavedItem(key){
+ const history=readHistory();
+ for(let i=history.length-1;i>=0;i--){
+  const item=(history[i].items||[]).find(x=>x.key===key);
+  if(item)return {...item,savedAt:history[i].at};
+ }
+ const legacy=(()=>{try{return JSON.parse(localStorage.getItem('ty_finder_snapshot')||'{}')}catch{return {}}})();
+ return legacy[key]?{...legacy[key],savedAt:null}:null;
+}
+function signedMoney(v){
+ if(v===null||v===undefined)return '—';
+ if(v>0)return '+'+money(v);
+ if(v<0)return '−'+money(Math.abs(v));
+ return '0,00 TL';
+}
 function enrich(items){
- const minAdds=0;
  const comm=(Number($('opCommission').value)||0)/100,cargo=Number($('opCargo').value)||0,cost=$('opCost').value.trim()===''?null:Number($('opCost').value);
- const snapshot=JSON.parse(localStorage.getItem('ty_finder_snapshot')||'{}');
  return items.map(p=>{
-  const rise=null,hot=false;
   const eligible=true,profit=p.price===null||cost===null?null:p.price-p.price*comm-cargo-cost;
-  const key=norm(p.productId||p.code||p.name),prev=snapshot[key];
-  const delta=prev?{adds:p.adds!==null&&prev.adds!==null?p.adds-prev.adds:null,price:p.price!==null&&prev.price!==null?p.price-prev.price:null}:null;
-  return {...p,rise,hot,eligible,profit,costMissing:cost===null,delta};
- }).sort((a,b)=>(b.rise??-1)-(a.rise??-1));
+  const key=norm(p.productId||p.code||p.name),prev=latestSavedItem(key);
+  const delta=prev?{
+   price:p.price!==null&&prev.price!==null?p.price-prev.price:null,
+   favorite:p.favorite!==null&&prev.favorite!==null?p.favorite-prev.favorite:null,
+   comments:p.comments!==null&&prev.comments!==null?p.comments-prev.comments:null,
+   rating:p.rating!==null&&prev.rating!==null?p.rating-prev.rating:null,
+   savedAt:prev.savedAt
+  }:null;
+  return {...p,key,eligible,profit,costMissing:cost===null,delta};
+ }).sort((a,b)=>(b.profit??-Infinity)-(a.profit??-Infinity));
+}
+function saveSnapshot(){
+ let items=results;
+ if(!items.length){
+  const raw=[...parseJsonPayload($('opJsonText').value),...parseJsonPayload($('opSocialJsonText').value),...parseText($('opSearchText').value),...parseText($('opProductText').value)];
+  items=dedupe(raw);
+ }
+ if(!items.length){setStatus('Önce ürün verisi ekle veya Fırsatları bul işlemini çalıştır.',true);return}
+ const now=new Date(),record={
+  id:now.getTime(),at:now.toISOString(),label:now.toLocaleString('tr-TR'),
+  items:items.map(p=>({key:norm(p.productId||p.code||p.name),productId:p.productId||p.code||'',name:p.name,price:p.price??null,favorite:p.favorite??null,favoriteDisplay:p.favoriteDisplay||'',comments:p.comments??null,rating:p.rating??null}))
+ };
+ const history=readHistory();history.push(record);
+ const trimmed=history.slice(-60);
+ try{
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(trimmed));
+  const legacy={};for(const p of items)legacy[norm(p.productId||p.code||p.name)]={adds:p.adds??null,price:p.price??null,at:record.at};
+  localStorage.setItem('ty_finder_snapshot',JSON.stringify(legacy));
+  results=enrich(items);render();
+  setStatus(items.length+' ürün için '+record.label+' tarihli kayıt oluşturuldu. Tarayıcıda son 60 kayıt saklanır.');
+ }catch(e){setStatus('Kayıt tarayıcı depolama alanına yazılamadı: '+(e.message||e),true)}
+}
+function renderHistory(){
+ const host=$('opHistoryBody');if(!host)return;
+ const history=readHistory().slice().reverse();
+ $('opHistoryCount').textContent=history.length+' kayıt · en fazla 60 kayıt saklanır';
+ host.innerHTML=history.length?history.slice(0,12).map((h,i)=>{
+  const prev=history[i+1],count=h.items?.length||0;
+  const changed=prev?(h.items||[]).filter(p=>(prev.items||[]).some(x=>x.key===p.key)).length:0;
+  return '<tr><td>'+esc(h.label||h.at||'—')+'</td><td>'+count+'</td><td>'+(prev?changed+' ortak ürün':'İlk kayıt')+'</td></tr>';
+ }).join(''):'<tr><td colspan="3" class="op-empty">Henüz geçmiş kaydı yok. Ürünleri analiz ettikten sonra “Bugünü kaydet” ile ilk kaydı oluştur.</td></tr>';
+ const changes=$('opHistoryChanges');if(!changes)return;
+ const compared=results.filter(p=>p.delta);
+ changes.innerHTML=compared.length?compared.slice(0,20).map(p=>{
+  const price=p.delta.price===null?'—':signedMoney(p.delta.price);
+  const fav=p.delta.favorite===null?'—':(p.delta.favorite>0?'+':'')+p.delta.favorite;
+  const comments=p.delta.comments===null?'—':(p.delta.comments>0?'+':'')+p.delta.comments;
+  return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(p.productId||p.code||'')+'</small></td><td>'+price+'</td><td>'+fav+'</td><td>'+comments+'</td></tr>';
+ }).join(''):'<tr><td colspan="4" class="op-empty">Karşılaştırma için önce kayıt oluştur; yeni veriyi tekrar analiz ettiğinde değişimler burada görünür.</td></tr>';
 }
 let results=[];
 let sortKey='rise',sortDirection=-1;
@@ -107,6 +168,7 @@ function render(){
   return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(labels)+'</small></td><td>'+esc(p.productId||p.code||'—')+'</td><td>'+(p.adds===null?'—':esc(p.adds))+'</td><td>'+(p.views===null?'—':esc(p.views))+'</td><td>'+(p.favoriteDisplay?esc(p.favoriteDisplay):'—')+'</td><td>'+(p.rating===null||p.rating===undefined||!Number.isFinite(Number(p.rating))?'—':Number(p.rating).toFixed(2))+' <small>'+(p.comments??0)+' yorum</small></td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(link?'<a target="_blank" rel="noopener" href="'+esc(link)+'">Ürünü aç ↗</a>':'—')+'</td></tr>';
  }).join(''):'<tr><td class="op-empty" colspan="8">Aramana uygun ürün bulunamadı.</td></tr>';
  $('opResults').hidden=false;$('opCopy').disabled=!all.length;$('opExport').disabled=!all.length;
+ renderHistory();
 }
 function saveSnapshot(){
  const raw=[...parseJsonPayload($('opJsonText').value),...parseJsonPayload($('opSocialJsonText').value),...parseText($('opSearchText').value),...parseText($('opProductText').value)],items=dedupe(raw),snap={};
@@ -180,6 +242,7 @@ function init(){
  $('opSaveSnapshot').onclick=saveSnapshot;
  $('opCopy').onclick=copyTable;
  $('opExport').onclick=exportXlsx;
+ renderHistory();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
