@@ -329,7 +329,7 @@ outHeaders.forEach((header,idx)=>{
 });
 if(sourceColor){
  const colorHeaders=new Set(['renk','webcolor','color','renkadi','colorname']);
- outHeaders.forEach((header,idx)=>{if(colorHeaders.has(norm(header)))row.getCell(idx+1).value=sourceColor;});
+ outHeaders.forEach((header,idx)=>{if(colorHeaders.has(norm(header))){const value=norm(header)==='webcolor'&&/^renkli$/i.test(sourceColor)?'Çok Renkli':sourceColor;row.getCell(idx+1).value=value;}});
 }else{
  // Kaynakta renk yoksa yanlış bilgi üretme; renk alanlarını boş bırak.
 }
@@ -342,19 +342,21 @@ titlePreviewRows[titlePreviewRows.length-1]={old:originalTitle,new:finalTitle};
 });
 const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));
  const barcodeCol=c('Barkod'),titleCol=c('Ürün Adı')||6,stockCol=c('Ürün Stok Adedi'),imageCols=Array.from({length:8},(_,k)=>c('Görsel '+(k+1))).filter(Boolean);
- const requiredNames=['Barkod','Marka','Kategori','Para Birimi','Ürün Adı','Ürün Açıklaması','Piyasa Satış Fiyatı (KDV Dahil)',"Trendyol'da Satılacak Fiyat (KDV Dahil)",'Ürün Stok Adedi','KDV Oranı','Beden','Cinsiyet','Menşei'];
- outHeaders.forEach(h=>{if(h&&/(\\*|zorunlu|required)/i.test(String(h))&&!requiredNames.includes(h))requiredNames.push(h);});
- const requiredCols=requiredNames.map(name=>({name,index:c(name)})).filter(x=>x.index);
+ const isRedHeaderFont=cell=>{
+  const color=cell?.font?.color;if(!color)return false;
+  const raw=String(color.argb||color.rgb||'').replace('#','').toUpperCase();
+  if(raw){const rgb=raw.length===8?raw.slice(2):raw.slice(-6);const red=parseInt(rgb.slice(0,2),16),green=parseInt(rgb.slice(2,4),16),blue=parseInt(rgb.slice(4,6),16);return Number.isFinite(red)&&red>=160&&green<=90&&blue<=90;}
+  return color.indexed===10||color.indexed===3;
+ };
+ const requiredCols=outHeaders.map((name,i)=>({name,index:i+1,required:isRedHeaderFont(ws.getRow(1).getCell(i+1))})).filter(x=>x.name&&x.required);
  const barcodeRows=new Map();
  matches.forEach((v,i)=>{const b=String(v[ix.barcode]??'').trim();if(b){if(!barcodeRows.has(b))barcodeRows.set(b,[]);barcodeRows.get(b).push(i+2);}});
  const validationRows=[];
  matches.forEach((v,i)=>{
   const excelRow=i+2,row=ws.getRow(excelRow),issues=[];
   const barcode=String(row.getCell(barcodeCol||1).value??'').trim();
-  if(!barcode)issues.push('Barkod boş');else if((barcodeRows.get(barcode)||[]).length>1)issues.push('Mükerrer barkod ('+barcodeRows.get(barcode).join(', ')+')');
+  if(barcode&&(barcodeRows.get(barcode)||[]).length>1)issues.push('Mükerrer barkod ('+barcodeRows.get(barcode).join(', ')+')');
   requiredCols.forEach(x=>{const value=row.getCell(x.index).value;if(value===null||value===undefined||String(value).trim()==='')issues.push('Zorunlu alan boş: '+x.name);});
-  const stockValue=Number(row.getCell(stockCol||1).value);
-  if(stockCol&&(!Number.isFinite(stockValue)||stockValue<=0))issues.push('Stok sıfır veya geçersiz');
   if(!imageCols.some(j=>String(row.getCell(j).value??'').trim()!==''))issues.push('Ürün görseli yok');
   const psfCol=c('Piyasa Satış Fiyatı (KDV Dahil)'),saleCol=c("Trendyol'da Satılacak Fiyat (KDV Dahil)");
   if(psfCol&&saleCol){const p=Number(String(row.getCell(psfCol).value??'').replace(',','.')),q=Number(String(row.getCell(saleCol).value??'').replace(',','.'));if(Number.isFinite(p)&&Number.isFinite(q)&&Math.abs(p-q)>0.009)issues.push('PSF ile satış fiyatı farklı');}
