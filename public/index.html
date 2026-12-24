@@ -136,7 +136,7 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 <div class="field"><label for="catId">Trendyol kategori ID</label><input id="catId" placeholder="Örn. 975"></div>
 <div class="field"><label for="catBrand">Varsayılan marka</label><input id="catBrand" placeholder="Örn. Nike"></div>
 </div><div class="actions" style="margin-top:12px"><button class="secondary" id="saveCat">Kategoriyi kaydet</button><button class="secondary" id="deleteCat">Seçili kategoriyi sil</button></div><div class="hint" style="margin-top:10px">Kategori kayıtları bu tarayıcıda saklanır. Şablondaki kategoriye özel özellik alanları, yüklediğin Trendyol şablonundan korunur.</div></section>
-<section class="panel"><h2>4. Ürün adı SEO optimizasyonu</h2><div class="grid"><div class="field"><label for="titleMode">Başlık optimizasyon modu</label><select id="titleMode"><option value="advanced" selected>Gelişmiş SEO</option><option value="safe">Güvenli SEO</option></select><span class="hint">Gelişmiş SEO; ürün türüne göre Spor Ayakkabı, Sneaker Ayakkabı, Koşu Ayakkabısı gibi arama ifadeleri ekler. Ürün/model kodu başlığa alınmaz; marka, doğrulanmış cinsiyet ve renk korunur. Başlıklar en fazla 100 karakterdir.</span></div><div class="field"><label>Başlık standardı</label><div class="hint">100 karakteri aşmayan, okunabilir ve tekrarsız ürün adları. Excel oluşturulduğunda ilk 30 ürünün eski ve yeni adlarını karşılaştırabilirsin.</div></div></div></section>
+<section class="panel"><h2>4. Ürün adı SEO optimizasyonu</h2><div class="grid"><div class="field"><label for="titleMode">Başlık optimizasyon modu</label><select id="titleMode"><option value="advanced" selected>Gelişmiş SEO</option><option value="safe">Güvenli SEO</option></select><span class="hint">Gelişmiş SEO, ürün türünü kaynak ürün adı ve seçilen kategoriyle eşleştirir. Ayakkabı terimleri yalnızca ayakkabılara; giyim kategorisi adı yalnızca ilgili giyim ürünlerine eklenir. Emin olunmayan tür için ek kelime uydurulmaz. Başlıklar en fazla 100 karakterdir.</span></div><div class="field"><label>Başlık standardı</label><div class="hint">100 karakteri aşmayan, okunabilir ve tekrarsız ürün adları. Excel oluşturulduğunda ilk 30 ürünün eski ve yeni adlarını karşılaştırabilirsin.</div></div></div></section>
 <section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="titlePreview"></div></section>
 
 <section class="panel" id="opportunityPanel" hidden>
@@ -252,14 +252,20 @@ function buildSeoTitle(productName,brandName,genderValue,categoryName,colorName,
  if(color)core=core.replace(new RegExp(color.replace(/[.*+?^\${}()|[\]\\]/g,'\\$&'),'ig'),' ').replace(/\s+/g,' ').trim();
  if(!core)core=original.replace(/\b[A-Z]{1,5}\d{2,8}(?:-[A-Z0-9]{2,8})+\b/gi,' ').replace(/\s+/g,' ').trim();
  const context=(original+' '+category).toLocaleLowerCase('tr');
- let mainType='Spor Ayakkabı',secondary='Günlük Sneaker';
- if(/koşu|running|run\b/.test(context)){mainType='Koşu Ayakkabısı';secondary='Performans Spor Ayakkabısı';}
- else if(/basketbol|basketball/.test(context)){mainType='Basketbol Ayakkabısı';secondary='Spor Ayakkabı';}
- else if(/futbol|football|krampon/.test(context)){mainType='Futbol Ayakkabısı';secondary='Spor Ayakkabı';}
- else if(/outdoor|trekking|hiking|dağcılık/.test(context)){mainType='Outdoor Ayakkabı';secondary='Outdoor Spor Ayakkabısı';}
- else if(/sneaker|court|lifestyle|günlük/.test(context)){mainType='Sneaker Ayakkabı';secondary='Günlük Spor Ayakkabı';}
- else if(!/ayakkab|sneaker|bot|çizme|terlik|sandalet/.test(context)){mainType='';secondary='';}
- const child=/çocuk|cocuk|kids|junior|youth/i.test(original+' '+category);
+  const apparel=/eşofman|sweatpants|jogger|\bpant\b|pants|legging|tayt|tişört|t-shirt|tshirt|hoodie|sweatshirt|gömlek|shirt|bluz|elbise|dress|etek|skirt|şort|shorts|mont|ceket|coat|jacket|yelek|hırka|kazak|triko|pijama|iç giyim|çorap/.test(context);
+  const shoe=/ayakkab|sneaker|trainer|running shoe|koşu ayakkab|basketbol ayakkab|futbol ayakkab|krampon|bot|çizme|terlik|sandalet|loafer|mokasen/.test(context);
+  let mainType='',secondary='';
+  if(shoe&&!apparel){
+   mainType='Spor Ayakkabı';
+   if(/koşu|running/.test(context))mainType='Koşu Ayakkabısı';
+   else if(/basketbol|basketball/.test(context))mainType='Basketbol Ayakkabısı';
+   else if(/futbol|football|krampon/.test(context))mainType='Futbol Ayakkabısı';
+   else if(/outdoor|trekking|hiking|dağcılık/.test(context))mainType='Outdoor Ayakkabı';
+   else if(/sneaker|court|lifestyle/.test(context))mainType='Sneaker Ayakkabı';
+  } else if(apparel&&category&&!original.toLocaleLowerCase('tr').includes(category.toLocaleLowerCase('tr'))){
+   mainType=category;
+  }
+  const child=/çocuk|cocuk|kids|junior|youth/i.test(original+' '+category);
  const audience=child?'Unisex Çocuk':gender;
  if(child)core=core.replace(/\b(çocuk|cocuk|kids|junior|youth)\b/gi,' ').replace(/\s+/g,' ').trim();
  const parts=[brand,audience,core,color,mainType,secondary].filter(Boolean);
