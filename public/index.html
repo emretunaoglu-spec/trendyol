@@ -271,7 +271,7 @@ function buildSeoTitle(productName,brandName,genderValue,categoryName,colorName,
  const parts=[brand,audience,core,color,mainType,secondary].filter(Boolean);
  let title='';
  for(const part of parts){const candidate=(title+' '+part).replace(/\s+/g,' ').trim();if(candidate.length<=100)title=candidate;}
- return title.slice(0,100).replace(/\s+\S*$/,'').trim()||title.slice(0,100);
+ return title;
 }
 function buildSeoDescription(productName,brandName,colorName,genderName,categoryName){
  const clean=x=>String(x??'').replace(/\s+/g,' ').trim();
