@@ -119,7 +119,7 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 #opportunityPanel .op-empty{padding:28px!important;text-align:center!important;color:#8b95a3!important}
 @media(max-width:760px){#opportunityPanel #opResults{padding:14px;border-radius:13px}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-dashboard-head{align-items:center}#opportunityPanel .op-results-toolbar{align-items:stretch}#opportunityPanel .op-controls{min-width:100%}}
 
-</style>
+#preflightReport{margin-top:14px;display:grid;gap:14px}.preflight-summary{border:1px solid #e5eaf0;border-radius:12px;padding:14px;background:#fbfcfe}.preflight-summary h3{font-size:14px;margin:0 0 8px}.preflight-stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.preflight-stat{padding:7px 10px;border-radius:8px;background:#f0f4f8;font-size:12px;font-weight:700;color:#435166}.preflight-stat.bad{background:#fff0f0;color:#a52d2d}.preflight-stat.good{background:#eaf7ef;color:#237247}.preflight-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.preflight-table th,.preflight-table td{padding:8px;border-bottom:1px solid #edf0f4;text-align:left;vertical-align:top}.preflight-table tr.issue{background:#fff0f0;color:#922b2b}.model-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.model-report-card{display:flex;gap:12px;border:1px solid #e7ebf0;border-radius:11px;padding:10px;min-width:0}.model-report-card img,.model-no-image{width:76px;height:76px;object-fit:contain;border-radius:8px;background:#f7f8fa;flex:none}.model-no-image{display:grid;place-items:center;color:#8792a1;font-size:10px}.model-report-card b{font-size:12px;display:block;overflow-wrap:anywhere}.model-report-card small{font-size:11px;color:#667386;display:block;margin-top:4px;line-height:1.45}@media(max-width:650px){.model-report-grid{grid-template-columns:1fr}.preflight-table{font-size:10px}}</style>
 </head>
 <body><main class="wrap">
 <header class="head"><h1 id="mainHeading">Trendyol Excel Hazırlayıcı</h1><p id="mainSubheading">Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.</p></header>
@@ -137,7 +137,7 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 <div class="field"><label for="catBrand">Varsayılan marka</label><input id="catBrand" placeholder="Örn. Nike"></div>
 </div><div class="actions" style="margin-top:12px"><button class="secondary" id="saveCat">Kategoriyi kaydet</button><button class="secondary" id="deleteCat">Seçili kategoriyi sil</button></div><div class="hint" style="margin-top:10px">Kategori kayıtları bu tarayıcıda saklanır. Şablondaki kategoriye özel özellik alanları, yüklediğin Trendyol şablonundan korunur.</div></section>
 <section class="panel"><h2>4. Ürün adı SEO optimizasyonu</h2><div class="grid"><div class="field"><label for="titleMode">Başlık optimizasyon modu</label><select id="titleMode"><option value="advanced" selected>Gelişmiş SEO</option><option value="safe">Güvenli SEO</option></select><span class="hint">Gelişmiş SEO, ürün türünü kaynak ürün adı ve seçilen kategoriyle eşleştirir. Ayakkabı terimleri yalnızca ayakkabılara; giyim kategorisi adı yalnızca ilgili giyim ürünlerine eklenir. Emin olunmayan tür için ek kelime uydurulmaz. Başlıklar en fazla 100 karakterdir.</span></div><div class="field"><label>Başlık standardı</label><div class="hint">100 karakteri aşmayan, okunabilir ve tekrarsız ürün adları. Excel oluşturulduğunda ilk 30 ürünün eski ve yeni adlarını karşılaştırabilirsin.</div></div></div></section>
-<section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="titlePreview"></div></section>
+<section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="preflightReport"></div><div id="titlePreview"></div></section>
 
 <section class="panel" id="opportunityPanel" hidden>
  <h2>Trendyol Fırsat Bulucu</h2>
@@ -339,8 +339,40 @@ row.getCell(finalTitleCol).value=finalTitle;
 if(finalTitleCol!==6)row.getCell(6).value=finalTitle;
 titlePreviewRows[titlePreviewRows.length-1]={old:originalTitle,new:finalTitle};
 });
-const buffer=await tplWb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Trendyol_Urun_Yukleme.xlsx';a.click();URL.revokeObjectURL(url);
 const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));
+ const barcodeCol=c('Barkod'),titleCol=c('Ürün Adı')||6,stockCol=c('Ürün Stok Adedi'),imageCols=Array.from({length:8},(_,k)=>c('Görsel '+(k+1))).filter(Boolean);
+ const requiredNames=['Barkod','Marka','Kategori','Para Birimi','Ürün Adı','Ürün Açıklaması','Piyasa Satış Fiyatı (KDV Dahil)',"Trendyol'da Satılacak Fiyat (KDV Dahil)",'Ürün Stok Adedi','KDV Oranı','Beden','Cinsiyet','Menşei'];
+ const requiredCols=requiredNames.map(name=>({name,index:c(name)})).filter(x=>x.index);
+ const barcodeRows=new Map();
+ matches.forEach((v,i)=>{const b=String(v[ix.barcode]??'').trim();if(b){if(!barcodeRows.has(b))barcodeRows.set(b,[]);barcodeRows.get(b).push(i+2);}});
+ const validationRows=[];
+ matches.forEach((v,i)=>{
+  const excelRow=i+2,row=ws.getRow(excelRow),issues=[];
+  const barcode=String(row.getCell(barcodeCol||1).value??'').trim();
+  if(!barcode)issues.push('Barkod boş');else if((barcodeRows.get(barcode)||[]).length>1)issues.push('Mükerrer barkod ('+barcodeRows.get(barcode).join(', ')+')');
+  requiredCols.forEach(x=>{const value=row.getCell(x.index).value;if(value===null||value===undefined||String(value).trim()==='')issues.push('Zorunlu alan boş: '+x.name);});
+  const stockValue=Number(row.getCell(stockCol||1).value);
+  if(stockCol&&(!Number.isFinite(stockValue)||stockValue<=0))issues.push('Stok sıfır veya geçersiz');
+  if(!imageCols.some(j=>String(row.getCell(j).value??'').trim()!==''))issues.push('Ürün görseli yok');
+  const psfCol=c('Piyasa Satış Fiyatı (KDV Dahil)'),saleCol=c("Trendyol'da Satılacak Fiyat (KDV Dahil)");
+  if(psfCol&&saleCol){const p=Number(String(row.getCell(psfCol).value??'').replace(',','.')),q=Number(String(row.getCell(saleCol).value??'').replace(',','.'));if(Number.isFinite(p)&&Number.isFinite(q)&&Math.abs(p-q)>0.009)issues.push('PSF ile satış fiyatı farklı');}
+  if(issues.length)for(let j=1;j<=ws.columnCount;j++){const cell=row.getCell(j);cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFFFE4E4'}};cell.font={...(cell.font||{}),color:{argb:'FF8A2020'}};}
+  validationRows.push({row:excelRow,barcode,title:String(row.getCell(titleCol).value??''),issues});
+ });
+ const problemRows=validationRows.filter(x=>x.issues.length);
+ const uniqueWanted=[...new Map(wanted.map(x=>[x.toLocaleLowerCase('tr'),x])).values()];
+ const modelCards=uniqueWanted.map(code=>{
+  const rows=matches.map((v,i)=>({v,i})).filter(x=>String(x.v[ix.model]??'').trim().toLocaleLowerCase('tr')===code.toLocaleLowerCase('tr'));
+  if(!rows.length)return {code,missing:true};
+  const sizes=[...new Set(rows.map(x=>String(x.v[ix.size]??'').trim()).filter(Boolean))],stockTotal=rows.reduce((sum,x)=>sum+(Number(x.v[ix.stock])||0),0);
+  const img=rows.flatMap(x=>Array.from({length:8},(_,k)=>String(x.v[10+k]??'').trim())).find(x=>/^https?:\/\//i.test(x));
+  return {code,missing:false,name:String(rows[0].v[ix.name]??''),sizes,stockTotal,img,variants:rows.length};
+ });
+ const missingCards=modelCards.filter(x=>x.missing),foundCount=modelCards.length-missingCards.length,report=$('preflightReport');
+ const issueHtml=problemRows.length?'<div class="preflight-summary"><h3>Yükleme öncesi hata kontrolü</h3><div class="preflight-stats"><span class="preflight-stat bad">'+problemRows.length+' sorunlu satır</span><span class="preflight-stat good">'+(validationRows.length-problemRows.length)+' sorunsuz satır</span></div><p class="hint">Sorunlu satırlar indirilen Excel’de açık kırmızı renkle işaretlendi.</p><div style="overflow:auto"><table class="preflight-table"><thead><tr><th>Satır</th><th>Barkod</th><th>Ürün</th><th>Hata</th></tr></thead><tbody>'+problemRows.map(x=>'<tr class="issue"><td>'+x.row+'</td><td>'+esc(x.barcode||'—')+'</td><td>'+esc(x.title)+'</td><td>'+x.issues.map(esc).join('<br>')+'</td></tr>').join('')+'</tbody></table></div></div>':'<div class="preflight-summary"><h3>Yükleme öncesi hata kontrolü</h3><span class="preflight-stat good">Kontrol edilen satırlarda hata bulunmadı</span></div>';
+ const modelHtml='<div class="preflight-summary"><h3>Bulunamayan kod raporu</h3><div class="preflight-stats"><span class="preflight-stat '+(missingCards.length?'bad':'good')+'">'+uniqueWanted.length+' kodun '+foundCount+' tanesi bulundu, '+missingCards.length+' tanesi bulunamadı</span></div>'+(missingCards.length?'<p class="hint">Bulunamayan: '+missingCards.map(x=>esc(x.code)).join(', ')+'</p>':'')+'<div class="model-report-grid">'+modelCards.filter(x=>!x.missing).map(x=>'<div class="model-report-card">'+(x.img?'<img src="'+esc(x.img)+'" alt="'+esc(x.name)+'" loading="lazy">':'<div class="model-no-image">Görsel yok</div>')+'<div><b>'+esc(x.code)+'</b><small>'+esc(x.name)+'</small><small>Bedenler: '+esc(x.sizes.join(', ')||'Belirtilmemiş')+'</small><small>Varyant: '+x.variants+' · Kaynak toplam stok: '+x.stockTotal+'</small></div></div>').join('')+'</div></div>';
+ report.innerHTML=issueHtml+modelHtml;
+ const buffer=await tplWb.xlsx.writeBuffer();const blob=new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='Trendyol_Urun_Yukleme.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 const attributeHeaders=outHeaders.filter(h=>h&&!['Barkod','Model Kodu','Marka','Kategori','Para Birimi','Ürün Adı','Ürün Açıklaması','Piyasa Satış Fiyatı (KDV Dahil)',"Trendyol'da Satılacak Fiyat (KDV Dahil)",'Ürün Stok Adedi','Stok Kodu','KDV Oranı','ÖTV Oranı','Desi','Parti/Lot/SKT Bilgisi','Görsel 1','Görsel 2','Görsel 3','Görsel 4','Görsel 5','Görsel 6','Görsel 7','Görsel 8','Sevkiyat Süresi'].includes(h));
 const unmatchedAttributes=attributeHeaders.filter(h=>findHeader(headers,[h])<0 && !['Web Color'].includes(h));
 const originMissing=ix.origin<0||matches.some(v=>!String(v[ix.origin]??'').trim());
@@ -351,7 +383,7 @@ if(originMissing)warnings.push('Menşei bilgisi bazı ürünlerde kaynak Excel�
 if(colorMissing)warnings.push('Bazı ürünlerde kaynak Excel’de renk bilgisi bulunamadı; yanlışlıkla Çok Renkli yazılmadı, boş bırakıldı.');
 if(missing.length)warnings.push('Bulunamayan model kodları: '+missing.join(', '));
 if(genderWarnings.size)warnings.push('Trendyol’un izin verdiği üç cinsiyet değerine eşleştirilemeyen kaynak değerler boş bırakıldı: '+Array.from(genderWarnings).join(', '));
-out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+(missing.length?'Bazı model kodları bulunamadı.':'Girilen tüm model kodları bulundu.')+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi.\nBaşlık önizlemesinde ilk 30 ürün gösteriliyor.';
+out.textContent='Tamamlandı: '+matches.length+' ürün satırı oluşturuldu. '+uniqueWanted.length+' kodun '+foundCount+' tanesi bulundu, '+missingCards.length+' tanesi bulunamadı. '+problemRows.length+' satırda yükleme öncesi sorun var.'+'\nİlk veri satırı: 2 | Son veri satırı: '+(matches.length+1)+'\n'+(warnings.length?'\nKONTROL UYARILARI:\n• '+warnings.join('\n• '):'Kategori özelliklerinde kaynak başlık eşleşmesi tamamlandı.')+'\n\nDosya indirildi. Kırmızı satırlar kontrol gerektirir.';
 const preview=$('titlePreview');preview.className='preview';preview.innerHTML='<h3>Ürün adı karşılaştırması (ilk 30 ürün)</h3><table><thead><tr><th>Mevcut ürün adı</th><th>Yeni SEO ürün adı</th><th>Karakter</th></tr></thead><tbody>'+titlePreviewRows.slice(0,30).map(x=>'<tr><td>'+esc(x.old)+'</td><td class="preview-title">'+esc(x.new)+'</td><td>'+x.new.length+'/100</td></tr>').join('')+'</tbody></table>'
 }catch(e){out.textContent='Hata: '+(e.message||e);}}
 </script><script>
