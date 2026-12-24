@@ -227,7 +227,7 @@ const cat=categories[Number($('category').value)];if(!cat)throw Error('Bir kateg
 const wanted=$('codes').value.split(/[\n,;\t]+/).map(x=>x.trim()).filter(Boolean);if(!wanted.length)throw Error('En az bir model kodu gir.');
 out.textContent='Excel okunuyor…';
 out.textContent='Excel şablonları hazırlanıyor…';const safeSourceBuffer=await sanitizeExcelBuffer(sourceBuffer);const safeTemplateBuffer=await sanitizeExcelBuffer(templateBuffer);const srcWb=new ExcelJS.Workbook();await srcWb.xlsx.load(safeSourceBuffer);const srcWs=srcWb.getWorksheet('Sayfa2')||srcWb.worksheets[0];if(!srcWs)throw Error('Kaynak Excel’de sayfa bulunamadı.');
-const sh=srcWs.getRow(1);const headers=sh.values.slice(1);const ix={name:findHeader(headers,['Ürün Adı']),price:findHeader(headers,['Satış Fiyatı']),stock:findHeader(headers,['Stok']),barcode:findHeader(headers,['Ana Barkod']),vat:findHeader(headers,['KDV']),size:findHeader(headers,['Beden']),model:findHeader(headers,['MODEL KODU']),gender:findHeader(headers,['cinsiyet']),origin:findHeader(headers,['Menşei','Menşei Ülke','Üretim Ülkesi','Ülke','Country of Origin']),color:findHeader(headers,['Renk','Renk Adı','Color','Web Color'])};
+const sh=srcWs.getRow(1);const headers=sh.values.slice(1);const ix={name:findHeader(headers,['Ürün Adı']),price:findHeader(headers,['Satış Fiyatı','Satış Fiyat']),psf:findHeader(headers,['Piyasa Satış Fiyatı','PSF','Liste Fiyatı','Etiket Fiyatı']),stock:findHeader(headers,['Stok']),barcode:findHeader(headers,['Ana Barkod']),vat:findHeader(headers,['KDV']),size:findHeader(headers,['Beden']),model:findHeader(headers,['MODEL KODU']),gender:findHeader(headers,['cinsiyet']),origin:findHeader(headers,['Menşei','Menşei Ülke','Üretim Ülkesi','Ülke','Country of Origin']),color:findHeader(headers,['Renk','Renk Adı','Color','Web Color'])};
 if(ix.model<0)ix.model=21;if(ix.name<0)ix.name=0;if(ix.price<0)ix.price=2;if(ix.stock<0)ix.stock=4;if(ix.barcode<0)ix.barcode=5;if(ix.vat<0)ix.vat=6;if(ix.size<0)ix.size=19;if(ix.gender<0)ix.gender=24;if(ix.origin<0)ix.origin=25;if(ix.color<0)ix.color=29;
 const wantedSet=new Set(wanted.map(x=>x.toLocaleLowerCase('tr'))),matches=[];const found=new Set();let activeModelCode='';
 for(let n=2;n<=srcWs.rowCount;n++){const row=srcWs.getRow(n);const vals=row.values.slice(1);const code=String(row.getCell(ix.model+1).value??'').trim();if(code&&wantedSet.has(code.toLocaleLowerCase('tr'))){vals[ix.model]=code;matches.push(vals);found.add(code.toLocaleLowerCase('tr'));}}
@@ -310,7 +310,8 @@ set('Kategori',String(cat.id));
 set('Para Birimi','TRY');
 const originalTitle=String(v[ix.name]??'');const optimizedTitle=buildSeoTitle(originalTitle,brand,v[ix.gender],cat.name,sourceColor,v[ix.model],$('titleMode').value);titlePreviewRows.push({old:originalTitle,new:optimizedTitle});const titleColumn=c('Ürün Adı')||6;row.getCell(titleColumn).value=optimizedTitle;if(titleColumn!==6)row.getCell(6).value=optimizedTitle;
 set('Ürün Açıklaması',buildSeoDescription(v[ix.name],brand,String(v[ix.color]??''),normalizeGender(v[ix.gender]),cat.name));
-set('Piyasa Satış Fiyatı (KDV Dahil)',Number(v[ix.price])||v[ix.price]||'');
+const psfSource=ix.psf>=0?v[ix.psf]:v[ix.price];
+set('Piyasa Satış Fiyatı (KDV Dahil)',Number(psfSource)||psfSource||'');
 set("Trendyol'da Satılacak Fiyat (KDV Dahil)",Number(v[ix.price])||v[ix.price]||'');
 set('Ürün Stok Adedi',0);
 set('Stok Kodu',String(v[ix.barcode]??v[ix.model]??''));
