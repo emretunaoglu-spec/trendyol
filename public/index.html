@@ -343,6 +343,7 @@ titlePreviewRows[titlePreviewRows.length-1]={old:originalTitle,new:finalTitle};
 const missing=wanted.filter(x=>!found.has(x.toLocaleLowerCase('tr')));
  const barcodeCol=c('Barkod'),titleCol=c('Ürün Adı')||6,stockCol=c('Ürün Stok Adedi'),imageCols=Array.from({length:8},(_,k)=>c('Görsel '+(k+1))).filter(Boolean);
  const requiredNames=['Barkod','Marka','Kategori','Para Birimi','Ürün Adı','Ürün Açıklaması','Piyasa Satış Fiyatı (KDV Dahil)',"Trendyol'da Satılacak Fiyat (KDV Dahil)",'Ürün Stok Adedi','KDV Oranı','Beden','Cinsiyet','Menşei'];
+ outHeaders.forEach(h=>{if(h&&/(\\*|zorunlu|required)/i.test(String(h))&&!requiredNames.includes(h))requiredNames.push(h);});
  const requiredCols=requiredNames.map(name=>({name,index:c(name)})).filter(x=>x.index);
  const barcodeRows=new Map();
  matches.forEach((v,i)=>{const b=String(v[ix.barcode]??'').trim();if(b){if(!barcodeRows.has(b))barcodeRows.set(b,[]);barcodeRows.get(b).push(i+2);}});
