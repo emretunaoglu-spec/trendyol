@@ -234,26 +234,43 @@ async function fetchFromSearchUrl(){
 function moneyFormat(value){
  return Number.isFinite(value)?value.toLocaleString('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:2,maximumFractionDigits:2}):'—';
 }
+const PROFIT_STORAGE_KEY='pazarpilot_profit_settings_v1';
+const PROFIT_INPUT_IDS=['paPrice','paCost','paCommission','paCampaign','paWithholding','paCargo','paService','paOther'];
+function readProfitSettings(){
+ try{const saved=JSON.parse(localStorage.getItem(PROFIT_STORAGE_KEY)||'null');if(saved&&typeof saved==='object')PROFIT_INPUT_IDS.forEach(id=>{if(Number.isFinite(Number(saved[id]))&&saved[id]!==null&&saved[id]!==''&&$(id))$(id).value=saved[id]})}catch{}
+}
+function saveProfitSettings(){
+ try{const values={};PROFIT_INPUT_IDS.forEach(id=>values[id]=$(id)?.value??'');localStorage.setItem(PROFIT_STORAGE_KEY,JSON.stringify(values))}catch{}
+}
 function calculateProfit(){
- const ids=['paPrice','paCost','paCommission','paCampaign','paWithholding','paCargo','paService','paOther'];
- const v=Object.fromEntries(ids.map(id=>[id,Number($(id)?.value??0)]));
- const price=v.paPrice,cost=v.paCost,rate=(v.paCommission+v.paCampaign+v.paWithholding)/100;
- const fixed=v.paCargo+v.paService+v.paOther;
- const valid=price>0&&cost>=0&&rate<1&&Object.values(v).every(Number.isFinite);
+ const v=Object.fromEntries(PROFIT_INPUT_IDS.map(id=>[id,Number($(id)?.value??NaN)]));
+ const price=v.paPrice,cost=v.paCost,commission=v.paCommission,campaign=v.paCampaign,withholding=v.paWithholding;
+ const fixed=v.paCargo+v.paService+v.paOther,rate=(commission+campaign+withholding)/100;
+ const percentages=[commission,campaign,withholding];
+ const hasEmpty=PROFIT_INPUT_IDS.some(id=>$(id)?.value.trim()==='');
+ const valid=!hasEmpty&&Object.values(v).every(Number.isFinite)&&Object.values(v).every(n=>n>=0)&&percentages.every(n=>n<=100)&&price>0&&rate<1;
  const card=$('profitPanel')?.querySelector('.profit-result-card');
  if(!valid){
-  $('paNet').textContent='—';$('paMargin').textContent='—';$('paPayout').textContent='—';$('paBreakEven').textContent='—';$('paFees').textContent='—';$('paVerdict').textContent=rate>=1?'Kesinti oranlarının toplamı %100 veya üzerinde olamaz.':'Hesaplama için geçerli satış fiyatı ve maliyet bilgilerini gir.';$('paMeter').style.width='0%';card?.classList.remove('is-profit','is-loss');return;
+  ['paNet','paMargin','paPayout','paBreakEven','paFees','paCommissionValue','paCampaignValue','paWithholdingValue','paFixedValue','paCostValue','paTotalCost'].forEach(id=>{if($(id))$(id).textContent='—'});
+  let reason='Tüm alanlara sıfır veya pozitif değer gir; satış fiyatı sıfırdan büyük olmalı.';
+  if(percentages.some(n=>Number.isFinite(n)&&n>100))reason='Oran alanlarının her biri %100 veya altında olmalı.';
+  else if(percentages.every(Number.isFinite)&&rate>=1)reason='Oranlı kesintilerin toplamı %100 veya üzerinde olamaz.';
+  $('paVerdict').textContent=reason;$('paMeter').style.width='0%';card?.classList.remove('is-profit','is-loss');return;
  }
- const variableFees=price*rate,fees=variableFees+fixed,payout=price-variableFees-fixed,net=payout-cost,margin=net/price*100,breakEven=(cost+fixed)/(1-rate);
+ const commissionFee=price*commission/100,campaignFee=price*campaign/100,withholdingFee=price*withholding/100;
+ const variableFees=commissionFee+campaignFee+withholdingFee,fees=variableFees+fixed,payout=price-fees,net=payout-cost;
+ const totalCost=fees+cost,margin=net/price*100,breakEven=(cost+fixed)/(1-rate);
  $('paNet').textContent=moneyFormat(net);$('paMargin').textContent=margin.toLocaleString('tr-TR',{maximumFractionDigits:1})+'%';$('paPayout').textContent=moneyFormat(payout);$('paBreakEven').textContent=moneyFormat(breakEven);$('paFees').textContent=moneyFormat(fees);
+ $('paCommissionValue').textContent=moneyFormat(commissionFee);$('paCampaignValue').textContent=moneyFormat(campaignFee);$('paWithholdingValue').textContent=moneyFormat(withholdingFee);$('paFixedValue').textContent=moneyFormat(fixed);$('paCostValue').textContent=moneyFormat(cost);$('paTotalCost').textContent=moneyFormat(totalCost);
  $('paMeter').style.width=Math.max(0,Math.min(100,margin))+'%';
  $('paVerdict').textContent=net>0?'Bu varsayımlarla ürün başına '+moneyFormat(net)+' kalıyor. İade, reklam ve dahil edilmeyen masrafları da kontrol et.':net<0?'Bu fiyat ve maliyetlerle her satışta '+moneyFormat(Math.abs(net))+' zarar oluşuyor. Fiyatı veya maliyetleri yeniden değerlendir.':'Bu satış fiyatı başa baş noktasında; ek giderler kâra geçmene neden olabilir.';
  card?.classList.toggle('is-profit',net>=0);card?.classList.toggle('is-loss',net<0);
 }
 function initProfitCalculator(){
- const ids=['paPrice','paCost','paCommission','paCampaign','paWithholding','paCargo','paService','paOther'];
- ids.forEach(id=>$(id)?.addEventListener('input',calculateProfit));
- $('paReset')?.addEventListener('click',()=>{const defaults={paPrice:1000,paCost:500,paCommission:15,paCampaign:10,paWithholding:0,paCargo:99,paService:13.19,paOther:0};Object.entries(defaults).forEach(([id,value])=>$(id).value=value);calculateProfit();});
+ const defaults={paPrice:1000,paCost:500,paCommission:15,paCampaign:10,paWithholding:0,paCargo:99,paService:13.19,paOther:0};
+ readProfitSettings();
+ PROFIT_INPUT_IDS.forEach(id=>$(id)?.addEventListener('input',()=>{saveProfitSettings();calculateProfit()}));
+ $('paReset')?.addEventListener('click',()=>{Object.entries(defaults).forEach(([id,value])=>$(id).value=value);saveProfitSettings();calculateProfit();});
  calculateProfit();
 }
 function init(){
