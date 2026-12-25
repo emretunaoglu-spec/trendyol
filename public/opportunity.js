@@ -231,17 +231,56 @@ async function fetchFromSearchUrl(){
   setStatus('Sunucu üzerinden otomatik erişim başarısız: '+String(e?.message||e)+' Bu kez CORS değil, sunucu/Trendyol yanıtını kontrol edeceğiz.',true);
  }finally{if(btn)btn.disabled=false}
 }
+function moneyFormat(value){
+ return Number.isFinite(value)?value.toLocaleString('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+}
+function calculateProfit(){
+ const ids=['paPrice','paCost','paCommission','paCampaign','paWithholding','paCargo','paService','paOther'];
+ const v=Object.fromEntries(ids.map(id=>[id,Number($(id)?.value??0)]));
+ const price=v.paPrice,cost=v.paCost,rate=(v.paCommission+v.paCampaign+v.paWithholding)/100;
+ const fixed=v.paCargo+v.paService+v.paOther;
+ const valid=price>0&&cost>=0&&rate<1&&Object.values(v).every(Number.isFinite);
+ const card=$('profitPanel')?.querySelector('.profit-result-card');
+ if(!valid){
+  $('paNet').textContent='—';$('paMargin').textContent='—';$('paPayout').textContent='—';$('paBreakEven').textContent='—';$('paFees').textContent='—';$('paVerdict').textContent=rate>=1?'Kesinti oranlarının toplamı %100 veya üzerinde olamaz.':'Hesaplama için geçerli satış fiyatı ve maliyet bilgilerini gir.';$('paMeter').style.width='0%';card?.classList.remove('is-profit','is-loss');return;
+ }
+ const variableFees=price*rate,fees=variableFees+fixed,payout=price-variableFees-fixed,net=payout-cost,margin=net/price*100,breakEven=(cost+fixed)/(1-rate);
+ $('paNet').textContent=moneyFormat(net);$('paMargin').textContent=margin.toLocaleString('tr-TR',{maximumFractionDigits:1})+'%';$('paPayout').textContent=moneyFormat(payout);$('paBreakEven').textContent=moneyFormat(breakEven);$('paFees').textContent=moneyFormat(fees);
+ $('paMeter').style.width=Math.max(0,Math.min(100,margin))+'%';
+ $('paVerdict').textContent=net>0?'Bu varsayımlarla ürün başına '+moneyFormat(net)+' kalıyor. İade, reklam ve dahil edilmeyen masrafları da kontrol et.':net<0?'Bu fiyat ve maliyetlerle her satışta '+moneyFormat(Math.abs(net))+' zarar oluşuyor. Fiyatı veya maliyetleri yeniden değerlendir.':'Bu satış fiyatı başa baş noktasında; ek giderler kâra geçmene neden olabilir.';
+ card?.classList.toggle('is-profit',net>=0);card?.classList.toggle('is-loss',net<0);
+}
+function initProfitCalculator(){
+ const ids=['paPrice','paCost','paCommission','paCampaign','paWithholding','paCargo','paService','paOther'];
+ ids.forEach(id=>$(id)?.addEventListener('input',calculateProfit));
+ $('paReset')?.addEventListener('click',()=>{const defaults={paPrice:1000,paCost:500,paCommission:15,paCampaign:10,paWithholding:0,paCargo:99,paService:13.19,paOther:0};Object.entries(defaults).forEach(([id,value])=>$(id).value=value);calculateProfit();});
+ calculateProfit();
+}
 function init(){
- const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel)')];
- tabs.forEach(b=>b.addEventListener('click',()=>{const target=b.dataset.appTab;tabs.forEach(t=>t.classList.toggle('active',t===b));legacy.forEach(p=>p.hidden=target!=='legacy');$('opportunityPanel').hidden=target!=='opportunity';$('mainHeading').textContent=target==='legacy'?'Trendyol Excel Hazırlayıcı':'Trendyol Fırsat Bulucu';$('mainSubheading').textContent=target==='legacy'?'Korayspor ürün Excel’inden seçtiğin model kodlarını Trendyol şablonuna aktar.':'Ham Trendyol metninden yükselen ilanları bul ve performanslarını karşılaştır.'}));
+ const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel):not(#profitPanel)')];
+ const headings={
+  legacy:['Akıllı Excel Hazırlayıcı','Kaynak ürünlerini ve Trendyol kategori şablonunu eşleştir; beden ve barkod varyantlarını hazırla.'],
+  opportunity:['Trendyol Fırsat Bulucu','Ürün performansını karşılaştır, yükselen ilanları keşfet ve doğrulanmış verilerle karar ver.'],
+  profit:['Kâr Analizi','Komisyon, kampanya, kargo ve ürün maliyetini düşerek satış başına kalan tutarı hesapla.']
+ };
+ tabs.forEach(b=>b.addEventListener('click',()=>{
+  const target=b.dataset.appTab;
+  tabs.forEach(t=>t.classList.toggle('active',t===b));
+  legacy.forEach(p=>p.hidden=target!=='legacy');
+  $('opportunityPanel').hidden=target!=='opportunity';
+  $('profitPanel').hidden=target!=='profit';
+  $('mainHeading').textContent=headings[target][0];
+  $('mainSubheading').textContent=headings[target][1];
+  window.scrollTo({top:0,behavior:'smooth'});
+ }));
  $('opAnalyze').onclick=analyze;
  $('opTableSearch')?.addEventListener('input',render);
  $('opSortSelect')?.addEventListener('change',render);
  $('opFetchUrl').onclick=fetchFromSearchUrl;
-
  $('opSaveSnapshot').onclick=saveSnapshot;
  $('opCopy').onclick=copyTable;
  $('opExport').onclick=exportXlsx;
+ initProfitCalculator();
  renderHistory();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
