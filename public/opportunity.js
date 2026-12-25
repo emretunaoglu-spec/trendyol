@@ -152,13 +152,10 @@ let sortKey='rise',sortDirection=-1;
 function safeProductUrl(raw,productId){
  const fallback=productId?'https://www.trendyol.com/sr?q='+encodeURIComponent(productId):'';
  if(!raw)return fallback;
- try{
-  const value=String(raw).trim();
-  if(value.startsWith('//'))return fallback;
-  const url=new URL(value,'https://www.trendyol.com');
-  if(url.protocol!=='https:'||!['www.trendyol.com','trendyol.com'].includes(url.hostname.toLowerCase())||url.username||url.password)return fallback;
-  return url.href;
- }catch{return fallback}
+ const value=String(raw).trim();
+ if(/^https:\/\/(?:www\.)?trendyol\.com(?:\/|\?|#|$)/i.test(value))return value;
+ if(/^\/(?!\/)[A-Za-z0-9_./?&=%#:+-]*$/.test(value))return 'https://www.trendyol.com'+value;
+ return fallback;
 }
 function render(){
  const all=results;
