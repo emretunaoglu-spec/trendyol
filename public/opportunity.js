@@ -149,6 +149,17 @@ function renderHistory(){
 }
 let results=[];
 let sortKey='rise',sortDirection=-1;
+function safeProductUrl(raw,productId){
+ const fallback=productId?'https://www.trendyol.com/sr?q='+encodeURIComponent(productId):'';
+ if(!raw)return fallback;
+ try{
+  const value=String(raw).trim();
+  if(value.startsWith('//'))return fallback;
+  const url=new URL(value,'https://www.trendyol.com');
+  if(url.protocol!=='https:'||!['www.trendyol.com','trendyol.com'].includes(url.hostname.toLowerCase())||url.username||url.password)return fallback;
+  return url.href;
+ }catch{return fallback}
+}
 function render(){
  const all=results;
  $('opKpiFamilies').textContent=all.length.toLocaleString('tr-TR');
@@ -163,7 +174,7 @@ function render(){
  if(sorters[mode])rows=[...rows].sort(sorters[mode]);
  $('opResultsMeta').textContent=rows.length+' / '+all.length+' ürün · '+all.filter(x=>x.price!==null).length+' fiyat · '+all.filter(x=>x.rating!==null&&x.rating!==undefined).length+' puan';
  $('opResultsBody').innerHTML=rows.length?rows.map(p=>{
-  const link=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):(p.productId?'https://www.trendyol.com/sr?q='+encodeURIComponent(p.productId):'');
+  const link=safeProductUrl(p.url,p.productId||p.code);
   const labels=p.labels?.length?p.labels.slice(0,2).join(' · '):'';
   return '<tr><td><b>'+esc(p.name)+'</b><small>'+esc(labels)+'</small></td><td>'+esc(p.productId||p.code||'—')+'</td><td>'+(p.adds===null?'—':esc(p.adds))+'</td><td>'+(p.views===null?'—':esc(p.views))+'</td><td>'+(p.favoriteDisplay?esc(p.favoriteDisplay):'—')+'</td><td>'+(p.rating===null||p.rating===undefined||!Number.isFinite(Number(p.rating))?'—':Number(p.rating).toFixed(2))+' <small>'+(p.comments??0)+' yorum</small></td><td>'+money(p.price)+'<small>Kâr: '+(p.profit===null?'Maliyet gir':money(p.profit))+'</small></td><td>'+(link?'<a target="_blank" rel="noopener" href="'+esc(link)+'">Ürünü aç ↗</a>':'—')+'</td></tr>';
  }).join(''):'<tr><td class="op-empty" colspan="8">Aramana uygun ürün bulunamadı.</td></tr>';
