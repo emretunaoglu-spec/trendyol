@@ -39,15 +39,17 @@ function loginPage(error = "") {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f6f2">
-<title>EmreT | Güvenli Giriş</title>
+<title>ET | Güvenli Giriş</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f6f5f2;color:#22231f;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 main{width:min(100%,370px);padding:8px 0}
-.brand{display:flex;align-items:center;gap:11px;margin-bottom:58px}
-.monogram{width:36px;height:36px;border:1px solid #b9aa8c;display:grid;place-items:center;font-family:Georgia,serif;font-size:14px;letter-spacing:-2px;padding-right:2px;color:#29271f}
-.brand-name{font-family:Georgia,"Times New Roman",serif;font-size:21px;letter-spacing:.1px}
+.brand{display:flex;align-items:center;gap:13px;margin-bottom:58px}
+.monogram{width:48px;height:48px;border:1px solid #b9a982;outline:1px solid #b9a982;outline-offset:3px;display:grid;place-items:center;background:linear-gradient(145deg,#fbfaf6,#eeeadf);color:#302d25;flex:none}
+.monogram svg{width:37px;height:37px;display:block}
+.brand-name{font-family:Georgia,"Times New Roman",serif;font-size:25px;letter-spacing:1.4px;color:#29271f}
+
 .eyebrow{margin:0 0 11px;color:#8c8068;font-size:9px;letter-spacing:1.8px;text-transform:uppercase}
 h1{margin:0 0 9px;font-family:Georgia,"Times New Roman",serif;font-size:29px;font-weight:400;letter-spacing:-.5px}
 .intro{margin:0 0 31px;color:#77766f;font-size:13px;line-height:1.65}
@@ -63,9 +65,9 @@ button:hover{background:#464439}
 </head>
 <body>
 <main>
-  <div class="brand"><div class="monogram">ET</div><div class="brand-name">EmreT</div></div>
+  <div class="brand"><div class="monogram" aria-label="ET monogram"><svg viewBox="0 0 48 48" role="img" aria-hidden="true"><path d="M7 10H28M7 10V38H28M7 24H24M28 10H43M35.5 10V38" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/><path d="M3 5H45V43H3Z" fill="none" stroke="#b9a982" stroke-width=".45"/></svg></div><div class="brand-name">ET</div></div>
   <p class="eyebrow">SELLER INTELLIGENCE</p>
-  <h1>EmreT’ye hoş geldiniz.</h1>
+  <h1>ET’ye hoş geldiniz.</h1>
   <p class="intro">Devam etmek için parolanızı girin.</p>
   <form method="post" action="/_auth/login">
     <label for="password">PAROLA</label>
@@ -73,7 +75,7 @@ button:hover{background:#464439}
     <button type="submit">Giriş yap</button>
     ${error ? '<div class="error">Parola hatalı. Lütfen tekrar deneyin.</div>' : ''}
   </form>
-  <div class="foot">EMRET&nbsp;&nbsp;·&nbsp;&nbsp;TRENDYOL ANALİTİK</div>
+  <div class="foot">ET&nbsp;&nbsp;·&nbsp;&nbsp;TRENDYOL ANALİTİK</div>
 </main>
 </body>
 </html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
