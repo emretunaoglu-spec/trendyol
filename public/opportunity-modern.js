@@ -45,9 +45,9 @@ function filtered(){
  let a=rows.slice(),q=($('opModernSearch').value||'').toLocaleLowerCase('tr'),brand=$('opModernBrand').value,min=Number($('opModernMin').value)||0,pmin=Number($('opModernPmin').value)||0,pmax=Number($('opModernPmax').value)||0;
  a=a.filter(x=>(!q||(x.title+' '+x.code+' '+x.id).toLocaleLowerCase('tr').includes(q))&&(!brand||x.brand===brand)&&(x.cart||0)>=min&&(!pmin||x.price!==null&&x.price>=pmin)&&(!pmax||x.price!==null&&x.price<=pmax)&&(!$('opModernRise').checked||(x.mom!==null&&x.mom>=2))&&(!$('opModernOnly').checked||x.cart!==null||x.view!==null||x.bask!==null||x.fav!==null)&&(!$('opModernWatch').checked||stars[key(x)]));
  if($('opModernDedupe').checked)a=dedupe(a);
- const sort=$('opModernSort').value;
+ const sort=sortKey;
  const val=(x,k)=>x[k]===null||x[k]===undefined?-Infinity:Number(x[k]);
- const sorters={score:(a,b)=>val(a,'score')-val(b,'score'),cart:(a,b)=>val(a,'cart')-val(b,'cart'),bask:(a,b)=>val(a,'bask')-val(b,'bask'),view:(a,b)=>val(a,'view')-val(b,'view'),fav:(a,b)=>val(a,'fav')-val(b,'fav'),price:(a,b)=>val(a,'price')-val(b,'price'),delta:(a,b)=>val(a,'delta')-val(b,'delta'),disc:(a,b)=>val(a,'disc')-val(b,'disc'),mom:(a,b)=>val(a,'mom')-val(b,'mom')};
+ const sorters={title:(a,b)=>a.title.localeCompare(b.title,'tr'),code:(a,b)=>String(a.code||'').localeCompare(String(b.code||''),'tr'),id:(a,b)=>String(a.id||'').localeCompare(String(b.id||''),'tr'),score:(a,b)=>val(a,'score')-val(b,'score'),cart:(a,b)=>val(a,'cart')-val(b,'cart'),bask:(a,b)=>val(a,'bask')-val(b,'bask'),view:(a,b)=>val(a,'view')-val(b,'view'),fav:(a,b)=>val(a,'fav')-val(b,'fav'),price:(a,b)=>val(a,'price')-val(b,'price'),delta:(a,b)=>val(a,'delta')-val(b,'delta'),disc:(a,b)=>val(a,'disc')-val(b,'disc'),mom:(a,b)=>val(a,'mom')-val(b,'mom')};
  a.sort((x,y)=>(sorters[sort]||sorters.score)(x,y)*sortDir);return a;
 }
 function card(title,value,sub){return '<div class="pm-kpi"><span>'+esc(title)+'</span><b>'+esc(value)+'</b><small>'+esc(sub||'')+'</small></div>'}
@@ -59,7 +59,7 @@ function render(){
  $('opModernMeta').textContent=all.length+' ürün gösteriliyor · toplam okunan: '+total;
  const leaders=[['cart','En çok sepete eklenen (3 gün)'],['view','En çok incelenen (24 saat)'],['bask','Sepette en çok bekleyen'],['fav','En çok favorilenen']];
  $('opModernLead').innerHTML=leaders.map(([k,t])=>{const x=rows.reduce((p,c)=>(c[k]||0)>(p?.[k]||0)?c:p,null);return x&&x[k]!==null?'<div class="pm-kpi"><span>'+t+'</span><b>'+fmt(x[k])+'</b><small>'+esc(x.title)+'</small></div>':''}).join('');
- $('opModernTop').innerHTML=all.slice(0,3).map((x,i)=>'<article class="pm-product"><div class="pm-rank">'+(i+1)+'. POPÜLER</div><b>'+esc(x.title)+'</b><strong>'+fmt(x.score)+' puan</strong><small>'+money(x.price)+' · Sepet '+fmt(x.cart)+' · Görüntülenme '+fmt(x.view)+'</small><a href="'+esc(x.url||('https://www.trendyol.com/sr?q='+encodeURIComponent(x.id||x.title)))+'" target="_blank" rel="noopener">Ürünü aç ↗</a></article>').join('');
+ $('opModernTop').innerHTML=all.slice(0,3).map((x,i)=>'<article class="pm-product"><div class="pm-rank">'+(i+1)+'. POPÜLER</div>'+(x.image?'<img src="'+esc(x.image)+'" alt="" loading="lazy">':'')+'<b>'+esc(x.title)+'</b><strong>'+fmt(x.score)+' puan</strong><small>'+money(x.price)+' · Sepet '+fmt(x.cart)+' · Görüntülenme '+fmt(x.view)+'</small><a href="'+esc(x.url||('https://www.trendyol.com/sr?q='+encodeURIComponent(x.id||x.title)))+'" target="_blank" rel="noopener">Ürünü aç ↗</a></article>').join('');
  const bands=[[0,1500],[1500,3000],[3000,5000],[5000,Infinity]];
  $('opModernBands').innerHTML=bands.map(([lo,hi])=>{const b=rows.filter(x=>x.price!==null&&x.price>lo&&x.price<=hi);if(!b.length)return '';const avg=b.reduce((s,x)=>s+x.score,0)/b.length;return '<div class="pm-band"><span>'+fmt(lo)+' – '+(hi===Infinity?'5.000+':fmt(hi))+' TL</span><b>'+Math.round(avg)+' puan</b><small>'+b.length+' ürünün ortalaması</small></div>'}).join('');
  const max=Math.max(1,...all.slice(0,10).map(x=>x.cart||0));
@@ -83,12 +83,12 @@ function restore(){const s=prompt('Yedek JSON verisini buraya yapıştır:');if(
 function init(){
  const old=$('opResultsBody');if(!old)return;
  $('opModernAnalyze').onclick=()=>analyze(false);$('opModernAdd').onclick=()=>analyze(true);
- $('opModernInput').addEventListener('paste',e=>{pastedHtml=e.clipboardData?.getData('text/html')||'';pastePending=true;setTimeout(()=>{pastePending=false},120)});$('opModernInput').addEventListener('input',()=>{if(!pastePending)pastedHtml=''});
+ $('opModernInput').addEventListener('paste',e=>{pastedHtml=e.clipboardData?.getData('text/html')||'';pastePending=true;setTimeout(()=>{pastePending=false},120)});$('opModernSort').addEventListener('change',()=>{sortKey=$('opModernSort').value;sortDir=-1;render()});$('opModernInput').addEventListener('input',()=>{if(!pastePending)pastedHtml=''});
  $('opModernClear').onclick=()=>{rows=[];$('opModernInput').value='';$('opSearchText').value='';try{localStorage.removeItem('tyrows')}catch{}render()};
  $('opModernSnap').onclick=saveSnap;$('opModernHistClear').onclick=()=>{localStorage.removeItem('tyhist');render();$('opModernStatus').textContent='Geçmiş kayıtları silindi.'};
  $('opModernBackup').onclick=backup;$('opModernRestore').onclick=restore;$('opModernCopy').onclick=copyTable;
  ['opModernSearch','opModernBrand','opModernSort','opModernMin','opModernPmin','opModernPmax','opModernRise','opModernOnly','opModernDedupe','opModernWatch'].forEach(id=>$(id).addEventListener('input',render));
- $('opModernHead').onclick=e=>{const k=e.target.dataset.sort;if(!k)return;if(k===sortKey)sortDir*=-1;else{sortKey=k;sortDir=-1}render()};
+ $('opModernHead').onclick=e=>{const k=e.target.dataset.sort;if(!k)return;if(k===sortKey)sortDir*=-1;else{sortKey=k;sortDir=-1}if(['score','cart','bask','view','fav','price','delta','disc','mom'].includes(k))$('opModernSort').value=k;render()};
  $('opModernBody').onclick=e=>{const b=e.target.closest('[data-star]');if(!b)return;const k=b.dataset.star;if(stars[k])delete stars[k];else stars[k]=1;localStorage.setItem('tystar',JSON.stringify(stars));render()};
  const observer=new MutationObserver(()=>{if(!$('opResults').hidden)readLegacy()});observer.observe(old,{childList:true,subtree:true});
  try{const saved=JSON.parse(localStorage.getItem('tyrows')||'[]');if(saved.length)rows=enrich(saved)}catch{}render();
