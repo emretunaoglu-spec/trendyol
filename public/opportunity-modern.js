@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), fmt=n=>n===null||n===undefined||!Number
 const parseNum=s=>{if(s===null||s===undefined)return null;let raw=String(s).trim();if(!raw||raw==='—')return null;const mult=/b\s*$/i.test(raw)?1000:1;let v=raw.replace(/b\s*$/i,'').replace(/[^\d,.-]/g,'');if(!v)return null;if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');else if(v.includes(','))v=v.replace(',','.');else if(/\.\d{3}$/.test(v)||/\.\d{3}(?:\.|$)/.test(v))v=v.replace(/\./g,'');const n=Number(v)*mult;return Number.isFinite(n)?n:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=x=>String(x.id||x.code||x.title).toLocaleLowerCase('tr');
-let rows=[],sortKey='score',sortDir=-1,stars={};try{stars=JSON.parse(localStorage.getItem('tystar')||'{}')}catch{}
+let rows=[],sortKey='score',sortDir=-1,stars={};let pastedHtml='',pastePending=false;try{stars=JSON.parse(localStorage.getItem('tystar')||'{}')}catch{}
 const readHistory=()=>{try{return JSON.parse(localStorage.getItem('tyhist')||'[]')}catch{return []}};
 function legacyRows(){
  const body=$('opResultsBody');if(!body)return [];
@@ -14,6 +14,29 @@ function legacyRows(){
   const priceText=c[6]?.textContent||'',priceMatch=priceText.match(/[\d.]+(?:,\d{1,2})?/);
   return {title,id,code:id,cart:parseNum(c[2]?.textContent),view:parseNum(c[3]?.textContent),bask:null,fav:parseNum(fav),favText:fav,price:priceMatch?parseNum(priceMatch[0]):null,rating:ratingMatch?parseNum(ratingMatch[1]):null,comments:commentMatch?parseNum(commentMatch[1]):null,url:a?.href||'',brand:(title.split(/\s+/)[0]||'').trim(),disc:null};
  }).filter(x=>x.title);
+}
+function parseHtmlCards(raw){
+ if(!raw||!/<a\s[^>]*href=/i.test(raw)||!/-p-\d+/i.test(raw))return [];
+ const doc=new DOMParser().parseFromString(raw,'text/html'),seen=new Set(),out=[];
+ const tx=n=>{let s='';n.childNodes.forEach(ch=>{s+=ch.nodeType===3?ch.nodeValue+'\n':(ch.nodeType===1?tx(ch):'')});return s};
+ const metric=(blob,re)=>{const m=blob.match(re);return m?parseNum(m[1]+(m[2]||'')):null};
+ doc.querySelectorAll('a[href*="-p-"]').forEach(a=>{
+  let href=(a.getAttribute('href')||'').replace(/^https?:\/\/(www\.)?trendyol\.com/i,'');if(href.charAt(0)!=='/')return;
+  const pid=(href.match(/-p-(\d+)/)||[])[1];if(!pid||seen.has(href))return;seen.add(href);
+  const lines=tx(a).split('\n').map(x=>x.trim()).filter(Boolean);if(!lines.length)return;
+  const slug=(href.split('/')[1]||'').split('?')[0],slugNorm=slug.replace(/[^a-z0-9]/gi,'').toLowerCase();
+  const slugLine=lines.find(x=>x.replace(/[^a-z0-9]/gi,'').toLowerCase()===slugNorm);
+  const di=lines.findIndex(x=>/^Damga+$/.test(x));let title=di>0?lines[di-1]:(slugLine&&lines[lines.indexOf(slugLine)+1]?slugLine+' '+lines[lines.indexOf(slugLine)+1]:lines[0]);
+  if(!title||title.length<4)title=lines[0];
+  const blob=lines.join('\n'),cart=metric(blob,/günde\s*([\d.,]+)\s*(B?)\+?\s*kişi\s*(?:sepete\s*)?ekledi/i),view=metric(blob,/saatte\s*([\d.,]+)\s*(B?)\+?\s*kişi\s*(?:inceledi|görüntüledi)/i),fav=metric(blob,/([\d.,]+)\s*(B?)\+?\s*kişi\s*favoriledi/i),bask=metric(blob,/([\d.,]+)\s*(B?)\+?\s*kişinin\s*sepetinde/i);
+  const prices=[];for(const line of lines){const m=line.match(/([\d.]+(?:,\d{1,2})?)\s*TL/);if(m){const v=parseNum(m[1]);if(v!==null)prices.push(v)}}
+  const price=prices[0]??null,old=prices.length>1?Math.max(...prices):null,disc=old&&price&&old>price?Math.round((1-price/old)*100):null;
+  const ratingLine=lines.find(x=>/^\d[.,]\d\s*\([\d.]+\)$/.test(x))||'',rm=ratingLine.match(/(\d[.,]\d)\s*\(([\d.]+)\)/);
+  const code=(title+' '+blob).match(/\b[A-Z]{1,3}\d{4,9}\b|\b\d{6}-\d{2}\b/gi);
+  const img=a.querySelector('img'),image=img?.getAttribute('src')||'';
+  out.push({title,id:pid,code:code?code[code.length-1].toUpperCase():'',cart,view,bask,fav,favText:fav===null?'':fmt(fav),price,disc,rating:rm?parseNum(rm[1]):null,comments:rm?parseNum(rm[2]):null,url:'https://www.trendyol.com'+href,brand:slug||title.split(/\s+/)[0],image});
+ });
+ return out;
 }
 function dedupe(a){const m=new Map();for(const x of a){const k=key(x);if(!m.has(k))m.set(k,x);else{const p=m.get(k);['cart','view','bask','fav','price','rating','comments'].forEach(f=>{if(p[f]===null&&x[f]!==null)p[f]=x[f]});if(!p.url&&x.url)p.url=x.url}}return [...m.values()]}
 function snapshotDelta(x){const h=readHistory();for(let i=h.length-1;i>=0;i--){const p=(h[i].items||[]).find(y=>y.key===key(x));if(p)return x.cart!==null&&p.cart!==null?x.cart-p.cart:null}return null}
@@ -47,7 +70,12 @@ function render(){
  $('opModernStatus').textContent=total?all.length+' ürün gösteriliyor (toplam okunan: '+total+')'+(readHistory().length?' · son kayıt: '+new Date(readHistory().at(-1).t).toLocaleString('tr-TR'):''):'Marka sayfasından kopyaladığın metni yukarıya yapıştır.';
 }
 function readLegacy(){const a=legacyRows();if(a.length){rows=enrich(dedupe(a));try{localStorage.setItem('tyrows',JSON.stringify(rows))}catch{}render()}else{$('opModernStatus').textContent=$('opStatus')?.textContent||'Metin analiz edilemedi. Kaynak sayfadan kopyalanan metni kontrol et.'}}
-function analyze(add){const input=$('opModernInput').value.trim();if(!input){$('opModernStatus').textContent='Önce Trendyol marka sayfasından kopyaladığın metni yapıştır.';return}const legacy=$('opSearchText');legacy.value=add?(legacy.value.trim()+'\n\n'+input):input;$('opAnalyze').click();setTimeout(readLegacy,0)}
+function analyze(add){
+ const input=$('opModernInput').value.trim();if(!input){$('opModernStatus').textContent='Önce Trendyol marka sayfasından kopyaladığın metni yapıştır.';return}
+ const fromHtml=parseHtmlCards(pastedHtml);
+ if(fromHtml.length){rows=enrich(dedupe(add?[...rows,...fromHtml]:fromHtml));try{localStorage.setItem('tyrows',JSON.stringify(rows))}catch{}render();$('opModernStatus').textContent=fromHtml.length+' ürün HTML sayfa verisinden okundu. Bulunmayan metrikler boş bırakıldı.';pastedHtml='';return}
+ const legacy=$('opSearchText');legacy.value=add?(legacy.value.trim()+'\n\n'+input):input;$('opAnalyze').click();setTimeout(readLegacy,0);
+}
 function saveSnap(){if(!rows.length){$('opModernStatus').textContent='Önce ürünleri analiz et.';return}const h=readHistory();h.push({t:Date.now(),items:rows.map(x=>({key:key(x),cart:x.cart,price:x.price,fav:x.fav,comments:x.comments}))});try{localStorage.setItem('tyhist',JSON.stringify(h.slice(-10)));localStorage.setItem('tyrows',JSON.stringify(rows));render();$('opModernStatus').textContent='Bugünkü kayıt saklandı. Sonraki analizde Δ Sepet farkı gösterilecek.'}catch(e){$('opModernStatus').textContent='Kayıt saklanamadı: '+e.message}}
 function copyTable(){const a=filtered(),head=['#','Ürün','Ürün kodu','Sepet 3 gün','İnceleme 24 saat','Sepette','Favori','Fiyat','Puan','Trendyol no','İndirim','Sepet/yorum','Δ Sepet','Popülerlik'];const lines=[head,...a.map((x,i)=>[i+1,x.title,x.code,x.cart,x.view,x.bask,x.favText||x.fav,x.price,x.rating,x.id,x.disc,x.mom,x.delta,x.score])];navigator.clipboard.writeText(lines.map(r=>r.map(v=>String(v??'')).join('\t')).join('\n')).then(()=>$('opModernStatus').textContent='Tablo panoya kopyalandı.').catch(()=>$('opModernStatus').textContent='Pano erişimi engellendi.')}
 function backup(){const data={ty:1,rows,history:readHistory(),stars};const s=JSON.stringify(data);navigator.clipboard.writeText(s).then(()=>$('opModernStatus').textContent='Yedek panoya kopyalandı.').catch(()=>prompt('Yedek verisi:',s))}
@@ -55,6 +83,7 @@ function restore(){const s=prompt('Yedek JSON verisini buraya yapıştır:');if(
 function init(){
  const old=$('opResultsBody');if(!old)return;
  $('opModernAnalyze').onclick=()=>analyze(false);$('opModernAdd').onclick=()=>analyze(true);
+ $('opModernInput').addEventListener('paste',e=>{pastedHtml=e.clipboardData?.getData('text/html')||'';pastePending=true;setTimeout(()=>{pastePending=false},120)});$('opModernInput').addEventListener('input',()=>{if(!pastePending)pastedHtml=''});
  $('opModernClear').onclick=()=>{rows=[];$('opModernInput').value='';$('opSearchText').value='';try{localStorage.removeItem('tyrows')}catch{}render()};
  $('opModernSnap').onclick=saveSnap;$('opModernHistClear').onclick=()=>{localStorage.removeItem('tyhist');render();$('opModernStatus').textContent='Geçmiş kayıtları silindi.'};
  $('opModernBackup').onclick=backup;$('opModernRestore').onclick=restore;$('opModernCopy').onclick=copyTable;
