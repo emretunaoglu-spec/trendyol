@@ -33,7 +33,50 @@ async function validSession(request, secret) {
   } catch { return false; }
 }
 function loginPage(error = "") {
-  return new Response(`<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PazarPilot | Güvenli Giriş</title><style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f3f5f8;font-family:system-ui,Arial;color:#182335}.card{width:min(92vw,390px);background:white;border:1px solid #e2e6ec;border-radius:18px;padding:30px;box-shadow:0 16px 42px #18223014}h1{font-size:23px;margin:0 0 8px}p{color:#667085;font-size:14px;margin:0 0 22px}label{display:block;font-size:13px;font-weight:650;margin-bottom:8px}input{width:100%;padding:13px;border:1px solid #cfd5df;border-radius:9px;font:inherit}button{width:100%;margin-top:14px;padding:13px;border:0;border-radius:9px;background:#f0781b;color:white;font-weight:700;font-size:15px;cursor:pointer}.error{color:#b42318;margin:12px 0 0;font-size:13px}</style><main class="card"><h1>PazarPilot</h1><p>Seller Studio çalışma alanına güvenli giriş yap.</p><form method="post" action="/_auth/login"><label for="password">Parola</label><input id="password" name="password" type="password" autocomplete="current-password" required autofocus><button type="submit">Giriş yap</button>${error ? '<div class="error">Parola hatalı. Tekrar dene.</div>' : ''}</form></main></html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  return new Response(`<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f6f2">
+<title>EmreT | Güvenli Giriş</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f7f6f2;color:#191919;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,360px);padding:8px 0}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:64px}
+.monogram{width:38px;height:38px;border:1px solid #b7a987;display:grid;place-items:center;font-family:Georgia,serif;font-size:15px;letter-spacing:-2px;padding-right:2px;color:#28251f}
+.brand-name{font-family:Georgia,'Times New Roman',serif;font-size:21px;letter-spacing:.2px}
+.eyebrow{margin:0 0 12px;color:#8a806d;font-size:10px;letter-spacing:2.2px;text-transform:uppercase}
+h1{margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;letter-spacing:-.6px}
+.intro{margin:0 0 36px;color:#77736b;font-size:13px;line-height:1.7}
+label{display:block;margin-bottom:10px;font-size:11px;letter-spacing:.5px;color:#4b4944}
+input{display:block;width:100%;height:48px;padding:0 13px;border:1px solid #d8d5ce;border-radius:0;background:transparent;color:#191919;font:14px Arial,Helvetica,sans-serif;outline:none;transition:border-color .2s}
+input:focus{border-color:#6e644f}
+button{width:100%;height:48px;margin-top:14px;border:1px solid #202020;border-radius:0;background:#202020;color:#fff;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s}
+button:hover{background:#39352e;border-color:#39352e}
+.error{margin:13px 0 0;color:#9b4038;font-size:12px}
+.foot{margin-top:58px;padding-top:16px;border-top:1px solid #e5e2db;color:#a19b90;font-size:10px;letter-spacing:1.2px}
+@media(max-width:480px){.brand{margin-bottom:54px}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><div class="monogram">ET</div><div class="brand-name">EmreT</div></div>
+  <p class="eyebrow">Seller Intelligence</p>
+  <h1>Hoş geldiniz.</h1>
+  <p class="intro">Çalışma alanınıza devam etmek için parolanızı girin.</p>
+  <form method="post" action="/_auth/login">
+    <label for="password">PAROLA</label>
+    <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+    <button type="submit">Giriş yap</button>
+    ${error ? '<div class="error">Parola hatalı. Lütfen tekrar deneyin.</div>' : ''}
+  </form>
+  <div class="foot">EMRET · SELLER STUDIO</div>
+</main>
+</body>
+</html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
 }
 export default {
   async fetch(request, env) {
