@@ -126,6 +126,65 @@ body{padding:28px 22px;background:radial-gradient(ellipse at 12% 0%,#fff7ef 0,tr
 .profit-meter{height:7px;background:#ffffff20;border-radius:20px;overflow:hidden;margin-top:19px}.profit-meter div{height:100%;width:0;background:#ffad6d;border-radius:20px;transition:width .2s}.profit-verdict{font-size:11px;color:#d7e0ea;margin-top:10px;line-height:1.5}.profit-disclaimer{font-size:10px;color:#8b95a4;line-height:1.6;margin-top:14px;padding:12px 14px;background:#f8f9fb;border-radius:10px}.profit-result-card.is-loss .profit-main-value{color:#ffb1a8}.profit-result-card.is-profit .profit-main-value{color:#a6edc8}
 @media(max-width:760px){body{padding:12px 9px}.head{padding:18px 16px;border-radius:15px}.head h1{font-size:23px}.hero-copy{margin-top:20px}.secure-chip{font-size:9px;padding:6px 8px}.app-tabs{gap:6px}.app-tab{padding:10px 8px;gap:6px}.tab-icon{width:29px;height:29px;font-size:16px}.app-tab b{font-size:10px}.app-tab small{font-size:9px}.panel{padding:15px}.profit-layout{grid-template-columns:1fr}.profit-heading h2{font-size:19px}.profit-fields{gap:10px}.profit-card-title{align-items:flex-start;flex-direction:column}.profit-actions{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.app-tab{flex-direction:column;align-items:flex-start}.app-tab small{display:none}.profit-fields{grid-template-columns:1fr}.secure-chip{margin-left:auto}.brandcaption{font-size:9px}}
+
+/* Reference-style Trendyol Popüler Ürün Bulucu */
+#opportunityPanel .pm-wrap{max-width:100%;color:#1f1d1a}
+#opportunityPanel .pm-hero{background:linear-gradient(115deg,#1d0f4e,#4a1d7a 55%,#f27a1a);color:#fff;border-radius:20px;padding:25px 24px;margin:0 0 14px}
+#opportunityPanel .pm-eyebrow{font-size:10px;letter-spacing:1.5px;font-weight:800;opacity:.75}
+#opportunityPanel .pm-hero h2{font-size:clamp(26px,4vw,42px);color:#fff;border:0;padding:0;margin:8px 0 5px;letter-spacing:-1px}
+#opportunityPanel .pm-hero p{font-size:13px;color:#f4eefa;margin:0;max-width:760px}
+#opportunityPanel .pm-input{width:100%;height:112px;min-height:90px;border:2px dashed #f27a1a;border-radius:12px;padding:12px;font:13px/1.5 ui-monospace,monospace;resize:vertical}
+#opportunityPanel .pm-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+#opportunityPanel .pm-actions button,#opportunityPanel .pm-filters button{border:1px solid #e3ded6;border-radius:8px;padding:8px 12px;background:#fff;color:#28231f;font-size:12px;font-weight:650;box-shadow:none}
+#opportunityPanel .pm-actions button.pm-primary{background:#f27a1a;color:#fff;border-color:#f27a1a}
+#opportunityPanel .pm-filters{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:12px;background:#fff;border:1px solid #e7e2da;border-radius:12px}
+#opportunityPanel .pm-filters>input[type=search]{flex:1;min-width:190px}
+#opportunityPanel .pm-filters select,#opportunityPanel .pm-filters input[type=number]{width:auto;min-width:110px;padding:7px 9px;font-size:12px}
+#opportunityPanel .pm-filters label{display:flex;align-items:center;gap:5px;font-size:11px;color:#625c55;white-space:nowrap}
+#opportunityPanel .pm-filters label input[type=checkbox]{width:auto;margin:0}
+#opportunityPanel .pm-filters label input[type=number]{width:74px}
+#opportunityPanel .pm-status{font-size:12px;color:#6b665f;padding:9px 2px;min-height:34px}
+#opportunityPanel .pm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+#opportunityPanel .pm-kpi{background:#fff;border:1px solid #e7e2da;border-radius:13px;padding:13px;min-width:0}
+#opportunityPanel .pm-kpi span{display:block;font-size:10px;color:#77716a;font-weight:750;letter-spacing:.4px}
+#opportunityPanel .pm-kpi b{display:block;font-size:25px;color:#f27a1a;line-height:1.4}
+#opportunityPanel .pm-kpi small{display:block;font-size:11px;color:#77716a;white-space:normal;overflow-wrap:anywhere}
+#opportunityPanel .pm-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+#opportunityPanel .pm-product{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid #e7e2da;border-radius:13px;padding:15px;min-width:0}
+#opportunityPanel .pm-rank{font-size:9px;font-weight:850;letter-spacing:1px;color:#f27a1a}
+#opportunityPanel .pm-product b{font-size:13px;line-height:1.4}
+#opportunityPanel .pm-product strong{font-size:21px;color:#f27a1a}
+#opportunityPanel .pm-product small{font-size:11px;color:#77716a}
+#opportunityPanel .pm-product a{font-size:11px;color:#4b5f79;font-weight:750;text-decoration:none}
+#opportunityPanel .pm-bands{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+#opportunityPanel .pm-band{background:#fff;border:1px solid #e7e2da;border-radius:12px;padding:12px}
+#opportunityPanel .pm-band span,#opportunityPanel .pm-band small{display:block;font-size:10px;color:#77716a}
+#opportunityPanel .pm-band b{display:block;font-size:20px;color:#f27a1a;margin:3px 0}
+#opportunityPanel .pm-chart{padding:12px 14px;background:#fff;border:1px solid #e7e2da;border-radius:12px;margin:10px 0}
+#opportunityPanel .pm-bar{display:grid;grid-template-columns:minmax(110px,30%) 1fr 54px;gap:10px;align-items:center;margin:6px 0;font-size:10px}
+#opportunityPanel .pm-bar>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#opportunityPanel .pm-bar>i{height:9px;background:#f2eee8;border-radius:8px;overflow:hidden}
+#opportunityPanel .pm-bar>i em{display:block;height:100%;background:#f27a1a;border-radius:8px}
+#opportunityPanel .pm-bar>b{text-align:right;font-size:10px}
+#opportunityPanel .pm-table-wrap{overflow:auto;background:#fff;border:1px solid #e7e2da;border-radius:12px;margin-top:12px}
+#opportunityPanel .pm-table{width:100%;min-width:1120px;border-collapse:collapse;font-size:11px}
+#opportunityPanel .pm-table th,#opportunityPanel .pm-table td{padding:9px 8px;border-bottom:1px solid #eee9e2;text-align:left;white-space:nowrap}
+#opportunityPanel .pm-table th{position:sticky;top:0;background:#faf8f5;color:#6b665f;font-size:10px;cursor:pointer}
+#opportunityPanel .pm-table td.n{text-align:right;font-variant-numeric:tabular-nums}
+#opportunityPanel .pm-table td.pm-title{white-space:normal;min-width:220px;max-width:320px}
+#opportunityPanel .pm-table td.pm-title a{color:#29251f;text-decoration:none;font-weight:650}
+#opportunityPanel .pm-table td.pm-title a:hover{text-decoration:underline}
+#opportunityPanel .pm-star{border:0;background:transparent;color:#f27a1a;padding:0 5px 0 0;font-size:17px;box-shadow:none}
+#opportunityPanel .pm-table tr:nth-child(-n+3) td{background:#fff4e8}
+#opportunityPanel .pm-table code{background:#fff4e8;padding:2px 5px;border-radius:4px}
+#opportunityPanel .pm-empty{padding:28px!important;text-align:center;color:#77716a}
+#opportunityPanel .pm-footnote{font-size:10px;color:#77716a;line-height:1.65;margin:12px 0}
+#opportunityPanel .pm-advanced{margin-top:18px;border:1px solid #e7e2da;border-radius:12px;background:#fff;padding:12px}
+#opportunityPanel .pm-advanced summary{cursor:pointer;font-size:12px;font-weight:750;color:#4e596b}
+#opportunityPanel .pm-legacy{padding-top:12px}
+@media(max-width:800px){#opportunityPanel .pm-kpis,#opportunityPanel .pm-bands{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-top{grid-template-columns:1fr}#opportunityPanel .pm-filters{align-items:stretch}#opportunityPanel .pm-filters>*{max-width:100%}}
+@media(max-width:520px){#opportunityPanel .pm-hero{padding:20px 16px}#opportunityPanel .pm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-actions button{flex:1}}
+
 </style>
 </head>
 <body><main class="wrap">
@@ -186,6 +245,33 @@ body{padding:28px 22px;background:radial-gradient(ellipse at 12% 0%,#fff7ef 0,tr
 <section class="panel"><h2>5. Excel’i oluştur</h2><div class="actions"><button id="generate">SEO başlıklarını oluştur ve Excel’i indir</button></div><div id="result" class="status"></div><div id="preflightReport"></div><div id="titlePreview"></div></section>
 
 <section class="panel" id="opportunityPanel" hidden>
+ <div class="pm-wrap">
+  <div class="pm-hero"><div class="pm-eyebrow">PAZARPILOT · ÜRÜN KEŞİF</div><h2>Trendyol Popüler Ürün Bulucu</h2><p>Marka sayfasını aç, en alta kadar kaydır, Ctrl+A / Ctrl+C ile kopyala ve buraya yapıştır. Ürünleri sepete eklenme, görüntülenme, favori ve popülerlik göstergelerine göre incele.</p></div>
+  <textarea id="opModernInput" class="pm-input" placeholder="Trendyol marka sayfasından kopyaladığın metni buraya yapıştır…"></textarea>
+  <div class="pm-actions"><button id="opModernAnalyze" class="pm-primary">Analiz et (listeyi değiştir)</button><button id="opModernAdd">Mevcut listeye ekle</button><button id="opModernClear">Temizle</button><button id="opModernSnap">Bugünkü kaydı sakla</button><button id="opModernHistClear">Geçmişi sil</button><button id="opModernBackup">Verileri kopyala (yedek)</button><button id="opModernRestore">Yedekten yükle</button></div>
+  <div class="pm-filters">
+   <input id="opModernSearch" type="search" placeholder="Ürün adı veya kod ara">
+   <select id="opModernBrand"><option value="">Marka: Hepsi</option></select>
+   <select id="opModernSort"><option value="score">Popülerlik puanı</option><option value="cart">Sepete eklenme</option><option value="bask">Sepette bekleyen</option><option value="view">İncelenme (24 saat)</option><option value="fav">Favori</option><option value="price">Fiyat</option><option value="delta">Artış (Δ Sepet)</option><option value="disc">İndirim %</option><option value="mom">Sepet/yorum</option></select>
+   <label>Min. sepet <input id="opModernMin" type="number" min="0" value="0"></label>
+   <label>Fiyat <input id="opModernPmin" type="number" min="0" placeholder="min"> – <input id="opModernPmax" type="number" min="0" placeholder="maks"></label>
+   <label><input id="opModernRise" type="checkbox"> Yükselenler (sepet/yorum ≥ 2)</label>
+   <label><input id="opModernOnly" type="checkbox" checked> Sadece sepet/inceleme verisi olanlar</label>
+   <label><input id="opModernDedupe" type="checkbox" checked> Birebir aynı satırları birleştir</label>
+   <label><input id="opModernWatch" type="checkbox"> ★ Takip listem</label>
+   <button id="opModernCopy">Tabloyu kopyala</button>
+  </div>
+  <div id="opModernStatus" class="pm-status">Henüz veri yok. Metni yapıştırıp Analiz et’e basın.</div>
+  <div class="pm-kpis" id="opModernStats"></div>
+  <div class="pm-kpis pm-leaders" id="opModernLead"></div>
+  <div class="pm-top" id="opModernTop"></div>
+  <div class="pm-bands" id="opModernBands"></div>
+  <div class="pm-chart" id="opModernChart"></div>
+  <div class="pm-table-wrap"><table class="pm-table"><thead><tr id="opModernHead"></tr></thead><tbody id="opModernBody"><tr><td class="pm-empty" colspan="14">Henüz veri yok. Metni yapıştırıp Analiz et’e basın.</td></tr></tbody></table></div>
+  <p class="pm-footnote">Sepet/yorum: son 3 günde sepete eklenme ÷ toplam yorum sayısı. Δ Sepet: en son saklanan kayda göre artış. Kayıtlar yalnızca bu tarayıcıda tutulur. Popülerlik puanı, sepete eklenme (%30), inceleme (%25), sepette bekleyen (%25) ve favori (%20) ağırlıklı bu sayfaya özgü bir göstergedir; satış rakamı değildir. Kaynakta bulunmayan metrikler boş gösterilir.</p>
+ </div>
+ <details class="pm-advanced"><summary>Gelişmiş içe aktarma ve kârlılık araçları (JSON / bağlantı)</summary><div class="pm-legacy">
+
  <h2>Trendyol Fırsat Bulucu</h2>
  <p class="op-intro">Trendyol arama ve ürün sayfalarından Ctrl+A → Ctrl+C ile aldığın metni yapıştır. Sistem yapıştırdığın ürün JSON verilerini ve sayfa metinlerini birleştirir. Ürün adı, fiyat, puan, yorum ve varsa favori sayısını gösterir. Veriler tarayıcıda işlenir.</p>
  <div class="op-note">Bu araç ilanları otomatik açmaz. Satıcı ve stok bilgileri kullanılmaz. Eksik görüntülenme / sepete ekleme verileri tahmin edilmez. Aynı ürünü sırf farklı başlıkla tekrar listelemeyi önermez.</div>
@@ -232,6 +318,7 @@ body{padding:28px 22px;background:radial-gradient(ellipse at 12% 0%,#fff7ef 0,tr
   </section>
   <div class="op-footnote"><b>Nasıl okunmalı?</b> Sepete ekleme ve görüntülenme alanları yalnızca doğrulanmış kaynak verisi geldiğinde dolar. Kâr hesabı, satış fiyatından komisyon, kargo ve girilmiş birim maliyetin çıkarılmasıyla yapılır; kampanya ve diğer kesintiler dahil olmayabilir.</div>
  </section>
+ </div></details>
 </section>
 <div class="foot">Dosyalar tarayıcı içinde işlenir; kaynak Excel sunucuya yüklenmez.</div>
 </main>
@@ -479,4 +566,5 @@ window.sortOpportunityViews=function(){
 })();
 </script>
 <script src="/opportunity.js?v=20261225-studio2" defer></script>
+<script src="/opportunity-modern.js?v=20261226-reference" defer></script>
 </body></html>
