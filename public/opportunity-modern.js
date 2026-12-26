@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), fmt=n=>n===null||n===undefined||!Number
 const parseNum=s=>{if(s===null||s===undefined)return null;let raw=String(s).trim();if(!raw||raw==='—')return null;const mult=/b\s*$/i.test(raw)?1000:1;let v=raw.replace(/b\s*$/i,'').replace(/[^\d,.-]/g,'');if(!v)return null;if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');else if(v.includes(','))v=v.replace(',','.');else if(/\.\d{3}$/.test(v)||/\.\d{3}(?:\.|$)/.test(v))v=v.replace(/\./g,'');const n=Number(v)*mult;return Number.isFinite(n)?n:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=x=>String(x.id||x.code||x.title).toLocaleLowerCase('tr');
-let rows=[],sortKey='score',sortDir=-1,stars={};let pastedHtml='',pastePending=false;try{stars=JSON.parse(localStorage.getItem('tystar')||'{}')}catch{}
+let rows=[],sortKey='score',sortDir=-1,stars={},matchStats={plainRows:0,matchedRows:0,ambiguousRows:0};let pastedHtml='',pastePending=false;try{stars=JSON.parse(localStorage.getItem('tystar')||'{}')}catch{}
 const readHistory=()=>{try{return JSON.parse(localStorage.getItem('tyhist')||'[]')}catch{return []}};
 function legacyRows(){
  const body=$('opResultsBody');if(!body)return [];
@@ -64,14 +64,29 @@ function plainMetricRows(raw){
  return out;
 }
 function mergePlainMetrics(items,plain){
+ matchStats={plainRows:plain?.length||0,matchedRows:0,ambiguousRows:0};
  if(!plain?.length)return items;
  const norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+ const used=new Set();
  return items.map(x=>{
   const a=norm(x.title),tokens=a.match(/[a-z0-9]{3,}/g)||[];
-  let hit=plain.find(p=>p.match===a)||plain.find(p=>a&&p.match&&(p.match.includes(a)||a.includes(p.match))&&Math.min(a.length,p.match.length)>18);
-  if(!hit&&tokens.length)hit=plain.map(p=>{const pt=p.match.match(/[a-z0-9]{3,}/g)||[];const overlap=tokens.filter(t=>pt.includes(t)).length;return {p,score:overlap/Math.max(1,Math.min(tokens.length,pt.length))}}).filter(z=>z.score>=0.72).sort((u,v)=>v.score-u.score)[0]?.p;
+  let candidates=plain.map((p,i)=>({p,i,score:0}));
+  let exact=candidates.filter(z=>z.p.match===a&&!used.has(z.i));
+  let hit=exact.length===1?exact[0]:null;
+  if(exact.length>1)matchStats.ambiguousRows++;
+  if(!hit&&!exact.length){
+   const partial=candidates.filter(z=>!used.has(z.i)&&a&&z.p.match&&(z.p.match.includes(a)||a.includes(z.p.match))&&Math.min(a.length,z.p.match.length)>24);
+   if(partial.length===1)hit=partial[0];else if(partial.length>1)matchStats.ambiguousRows++;
+  }
+  if(!hit&&!exact.length&&tokens.length>=3){
+   candidates=candidates.filter(z=>!used.has(z.i)).map(z=>{const pt=z.p.match.match(/[a-z0-9]{3,}/g)||[];const overlap=tokens.filter(t=>pt.includes(t)).length;const denominator=Math.max(1,Math.min(tokens.length,pt.length));return {...z,score:overlap/denominator}});
+   candidates.sort((u,v)=>v.score-u.score);
+   if(candidates[0]?.score>=0.82&&(!candidates[1]||candidates[0].score-candidates[1].score>=0.12))hit=candidates[0];
+   else if(candidates[0]?.score>=0.72)matchStats.ambiguousRows++;
+  }
   if(!hit)return x;
-  const y={...x};['cart','view','fav','bask'].forEach(k=>{if(y[k]===null||y[k]===undefined)y[k]=hit[k]});if(!y.favText&&hit.favText)y.favText=hit.favText;return y;
+  used.add(hit.i);matchStats.matchedRows++;
+  const y={...x};['cart','view','fav','bask'].forEach(k=>{if(y[k]===null||y[k]===undefined)y[k]=hit.p[k]});if(!y.favText&&hit.p.favText)y.favText=hit.p.favText;return y;
  });
 }
 function dedupe(a){const m=new Map();for(const x of a){const k=key(x);if(!m.has(k))m.set(k,x);else{const p=m.get(k);['cart','view','bask','fav','price','rating','comments'].forEach(f=>{if(p[f]===null&&x[f]!==null)p[f]=x[f]});if(!p.url&&x.url)p.url=x.url}}return [...m.values()]}
@@ -79,7 +94,7 @@ function snapshotDelta(x){const h=readHistory();for(let i=h.length-1;i>=0;i--){c
 function enrich(a){const numeric=['cart','view','bask','fav','price','rating','comments','disc'];const normalized=a.map(raw=>{const x={...raw};numeric.forEach(k=>{if(x[k]!==null&&x[k]!==undefined&&x[k]!==''){const n=parseNum(x[k]);x[k]=n===null?null:n}else x[k]=null});x.title=String(x.title||x.name||'Ürün');x.brand=String(x.brand||'');x.code=String(x.code||'');x.id=String(x.id||'');x.url=String(x.url||'');x.favText=String(x.favText||'');return x});const max={};['cart','view','bask','fav'].forEach(k=>max[k]=Math.max(1,...normalized.map(x=>x[k]||0)));return normalized.map(x=>{const weights={cart:30,view:25,bask:25,fav:20};let score=0;Object.keys(weights).forEach(k=>score+=weights[k]*Math.log1p(x[k]||0)/Math.log1p(max[k]));return {...x,delta:snapshotDelta(x),mom:x.comments>0&&x.cart!==null?x.cart/x.comments:null,score:Math.round(score)}})}
 function filtered(){
  let a=rows.slice(),q=($('opModernSearch').value||'').toLocaleLowerCase('tr'),brand=$('opModernBrand').value,min=Number($('opModernMin').value)||0,pmin=Number($('opModernPmin').value)||0,pmax=Number($('opModernPmax').value)||0;
- a=a.filter(x=>(!q||(x.title+' '+x.code+' '+x.id).toLocaleLowerCase('tr').includes(q))&&(!brand||x.brand===brand)&&(x.cart||0)>=min&&(!pmin||x.price!==null&&x.price>=pmin)&&(!pmax||x.price!==null&&x.price<=pmax)&&(!$('opModernRise').checked||(x.mom!==null&&x.mom>=2))&&(!$('opModernOnly').checked||x.cart!==null||x.view!==null||x.bask!==null||x.fav!==null)&&(!$('opModernWatch').checked||stars[key(x)]));
+ a=a.filter(x=>(!q||(x.title+' '+x.code+' '+x.id).toLocaleLowerCase('tr').includes(q))&&(!brand||x.brand===brand)&&(x.cart||0)>=min&&(!Number($('opModernMinFav')?.value)||x.fav!==null&&x.fav>=Number($('opModernMinFav').value))&&(!Number($('opModernMinView')?.value)||x.view!==null&&x.view>=Number($('opModernMinView').value))&&(!pmin||x.price!==null&&x.price>=pmin)&&(!pmax||x.price!==null&&x.price<=pmax)&&(!$('opModernRise').checked||(x.mom!==null&&x.mom>=2))&&(!$('opModernOnly').checked||x.cart!==null||x.view!==null||x.bask!==null||x.fav!==null)&&(!$('opModernWatch').checked||stars[key(x)]));
  if($('opModernDedupe').checked)a=dedupe(a);
  const sort=sortKey;
  const val=(x,k)=>x[k]===null||x[k]===undefined?-Infinity:Number(x[k]);
@@ -91,6 +106,8 @@ function render(){
  try {
  const all=filtered(),total=rows.length,withCart=rows.filter(x=>x.cart!==null).length,withViews=rows.filter(x=>x.view!==null).length;
  $('opModernStats').innerHTML=card('TOPLAM ÜRÜN',fmt(total),'Analize dahil edilen ilan')+card('SEPET VERİSİ',fmt(withCart),'3 günlük ekleme bilgisi bulunan')+card('24 SAAT İNCELEME',fmt(withViews),'Görüntülenme bilgisi bulunan')+card('TAKİP LİSTESİ',fmt(Object.keys(stars).length),'Kaydedilen ürün');
+ $('opModernAudit').innerHTML='<div class="pm-audit-head"><b>Veri kontrol raporu</b><span>'+fmt(total)+' ürün tarandı</span></div><div class="pm-audit-grid">'+[['3 günlük sepet',withCart],['24 saat inceleme',withViews],['Favori',rows.filter(x=>x.fav!==null).length],['Sepette bekleyen',rows.filter(x=>x.bask!==null).length]].map(([n,v])=>'<div><span>'+n+'</span><b>'+fmt(v)+'</b><small>%'+(total?Math.round(v/total*100):0)+' veri kapsamı</small></div>').join('')+'</div><small class="pm-audit-note">Metinden bulunan metrik kaydı: '+fmt(matchStats.plainRows)+' · Ürünle eşleşen: '+fmt(matchStats.matchedRows)+' · Güvenli eşleşmeyen/kararsız: '+fmt(matchStats.ambiguousRows)+'. Eksik değerler tahmin edilmez.</small>';
+
  const brands=[...new Set(rows.map(x=>x.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),old=$('opModernBrand').value;
  $('opModernBrand').innerHTML='<option value="">Marka: Hepsi</option>'+brands.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');$('opModernBrand').value=brands.includes(old)?old:'';
  if($('opModernMeta')) $('opModernMeta').textContent=all.length+' ürün gösteriliyor · toplam okunan: '+total;
@@ -130,7 +147,7 @@ function init(){
  $('opModernClear').onclick=()=>{rows=[];$('opModernInput').value='';$('opSearchText').value='';try{localStorage.removeItem('tyrows')}catch{}render()};
  $('opModernSnap').onclick=saveSnap;$('opModernHistClear').onclick=()=>{localStorage.removeItem('tyhist');render();$('opModernStatus').textContent='Geçmiş kayıtları silindi.'};
  $('opModernBackup').onclick=backup;$('opModernRestore').onclick=restore;$('opModernCopy').onclick=copyTable;
- ['opModernSearch','opModernBrand','opModernSort','opModernMin','opModernPmin','opModernPmax','opModernRise','opModernOnly','opModernDedupe','opModernWatch'].forEach(id=>$(id).addEventListener('input',render));
+ ['opModernSearch','opModernBrand','opModernSort','opModernMin','opModernMinFav','opModernMinView','opModernPmin','opModernPmax','opModernRise','opModernOnly','opModernDedupe','opModernWatch'].forEach(id=>$(id).addEventListener('input',render));
  $('opModernHead').onclick=e=>{const k=e.target.dataset.sort;if(!k)return;if(k===sortKey)sortDir*=-1;else{sortKey=k;sortDir=-1}if(['score','cart','bask','view','fav','price','delta','disc','mom'].includes(k))$('opModernSort').value=k;render()};
  $('opModernBody').onclick=e=>{const b=e.target.closest('[data-star]');if(!b)return;const k=b.dataset.star;if(stars[k])delete stars[k];else stars[k]=1;localStorage.setItem('tystar',JSON.stringify(stars));render()};
  const observer=new MutationObserver(()=>{if(!$('opResults').hidden)readLegacy()});observer.observe(old,{childList:true,subtree:true});
