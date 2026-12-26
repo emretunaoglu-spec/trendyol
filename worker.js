@@ -46,8 +46,8 @@ function loginPage(error = "") {
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f6f5f2;color:#22231f;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 main{width:min(100%,370px);padding:8px 0}
 .brand{display:flex;align-items:center;gap:13px;margin-bottom:58px}
-.monogram{width:48px;height:48px;border:1px solid #b9a982;outline:1px solid #b9a982;outline-offset:3px;display:grid;place-items:center;background:linear-gradient(145deg,#fbfaf6,#eeeadf);color:#302d25;flex:none}
-.monogram svg{width:37px;height:37px;display:block}
+.monogram{width:54px;height:54px;display:grid;place-items:center;background:transparent;border:0;outline:0;color:#25251f;flex:none}
+.monogram svg{width:54px;height:54px;display:block;overflow:visible}
 .brand-name{font-family:Georgia,"Times New Roman",serif;font-size:25px;letter-spacing:1.4px;color:#29271f}
 
 .eyebrow{margin:0 0 11px;color:#8c8068;font-size:9px;letter-spacing:1.8px;text-transform:uppercase}
@@ -65,7 +65,7 @@ button:hover{background:#464439}
 </head>
 <body>
 <main>
-  <div class="brand"><div class="monogram" aria-label="ET monogram"><svg viewBox="0 0 48 48" role="img" aria-hidden="true"><path d="M7 10H28M7 10V38H28M7 24H24M28 10H43M35.5 10V38" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/><path d="M3 5H45V43H3Z" fill="none" stroke="#b9a982" stroke-width=".45"/></svg></div><div class="brand-name">ET</div></div>
+  <div class="brand"><div class="monogram" aria-label="ET monogram"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><text x="3" y="45" font-family="Georgia, Times New Roman, serif" font-size="43" letter-spacing="-5" fill="currentColor">ET</text><path d="M4 54H59" fill="none" stroke="#a58c60" stroke-width="1"/></svg></div><div class="brand-name">ET</div></div>
   <p class="eyebrow">SELLER INTELLIGENCE</p>
   <h1>ET’ye hoş geldiniz.</h1>
   <p class="intro">Devam etmek için parolanızı girin.</p>
