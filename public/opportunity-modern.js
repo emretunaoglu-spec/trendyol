@@ -57,7 +57,7 @@ function render(){
  $('opModernStats').innerHTML=card('TOPLAM ÜRÜN',fmt(total),'Analize dahil edilen ilan')+card('SEPET VERİSİ',fmt(withCart),'3 günlük ekleme bilgisi bulunan')+card('24 SAAT İNCELEME',fmt(withViews),'Görüntülenme bilgisi bulunan')+card('TAKİP LİSTESİ',fmt(Object.keys(stars).length),'Kaydedilen ürün');
  const brands=[...new Set(rows.map(x=>x.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),old=$('opModernBrand').value;
  $('opModernBrand').innerHTML='<option value="">Marka: Hepsi</option>'+brands.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');$('opModernBrand').value=brands.includes(old)?old:'';
- $('opModernMeta').textContent=all.length+' ürün gösteriliyor · toplam okunan: '+total;
+ if($('opModernMeta')) $('opModernMeta').textContent=all.length+' ürün gösteriliyor · toplam okunan: '+total;
  const leaders=[['cart','En çok sepete eklenen (3 gün)'],['view','En çok incelenen (24 saat)'],['bask','Sepette en çok bekleyen'],['fav','En çok favorilenen']];
  $('opModernLead').innerHTML=leaders.map(([k,t])=>{const x=rows.reduce((p,c)=>(c[k]||0)>(p?.[k]||0)?c:p,null);return x&&x[k]!==null?'<div class="pm-kpi"><span>'+t+'</span><b>'+fmt(x[k])+'</b><small>'+esc(x.title)+'</small></div>':''}).join('');
  $('opModernTop').innerHTML=all.slice(0,3).map((x,i)=>'<article class="pm-product"><div class="pm-rank">'+(i+1)+'. POPÜLER</div>'+(x.image?'<img src="'+esc(x.image)+'" alt="" loading="lazy">':'')+'<b>'+esc(x.title)+'</b><strong>'+fmt(x.score)+' puan</strong><small>'+money(x.price)+' · Sepet '+fmt(x.cart)+' · Görüntülenme '+fmt(x.view)+'</small><a href="'+esc(x.url||('https://www.trendyol.com/sr?q='+encodeURIComponent(x.id||x.title)))+'" target="_blank" rel="noopener">Ürünü aç ↗</a></article>').join('');
