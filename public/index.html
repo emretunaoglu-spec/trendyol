@@ -117,7 +117,7 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 #opportunityPanel .op-footnote{font-size:10px;line-height:1.6;color:#8993a1;padding-top:14px}
 #opportunityPanel .op-footnote b{color:#596678}
 #opportunityPanel .op-empty{padding:28px!important;text-align:center!important;color:#8b95a3!important}
-@media(max-width:760px){#opportunityPanel #opResults{padding:14px;border-radius:13px}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-dashboard-head{align-items:center}#opportunityPanel .op-results-toolbar{align-items:stretch}#opportunityPanel .op-controls{min-width:100%}}
+@media(max-width:760px){#opportunityPanel #opResults{padding:14px;border-radius:13px}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-dashboard-head{align-items:center}#opportunityPanel .op-results-toolbar{align-items:stretch}#opportunityPanel .op-controls{min-width:100%}#opportunityPanel .pm-audit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #preflightReport{margin-top:14px;display:grid;gap:14px}.preflight-summary{border:1px solid #e5eaf0;border-radius:12px;padding:14px;background:#fbfcfe}.preflight-summary h3{font-size:14px;margin:0 0 8px}.preflight-stats{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.preflight-stat{padding:7px 10px;border-radius:8px;background:#f0f4f8;font-size:12px;font-weight:700;color:#435166}.preflight-stat.bad{background:#fff0f0;color:#a52d2d}.preflight-stat.good{background:#eaf7ef;color:#237247}.preflight-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}.preflight-table th,.preflight-table td{padding:8px;border-bottom:1px solid #edf0f4;text-align:left;vertical-align:top}.preflight-table tr.issue{background:#fff0f0;color:#922b2b}.model-report-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.model-report-card{display:flex;gap:12px;border:1px solid #e7ebf0;border-radius:11px;padding:10px;min-width:0}.model-report-card img,.model-no-image{width:76px;height:76px;object-fit:contain;border-radius:8px;background:#f7f8fa;flex:none}.model-no-image{display:grid;place-items:center;color:#8792a1;font-size:10px}.model-report-card b{font-size:12px;display:block;overflow-wrap:anywhere}.model-report-card small{font-size:11px;color:#667386;display:block;margin-top:4px;line-height:1.45}@media(max-width:650px){.model-report-grid{grid-template-columns:1fr}.preflight-table{font-size:10px}}
 /* PazarPilot Seller Studio — unified product workspace */
@@ -145,6 +145,13 @@ body{padding:28px 22px;background:radial-gradient(ellipse at 12% 0%,#fff7ef 0,tr
 #opportunityPanel .pm-filters label input[type=number]{width:74px}
 #opportunityPanel .pm-status{font-size:12px;color:#6b665f;padding:9px 2px;min-height:34px}
 #opportunityPanel .pm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+#opportunityPanel .pm-audit{background:#fff;border:1px solid #e7e2da;border-radius:12px;padding:12px;margin:10px 0}
+#opportunityPanel .pm-audit-head{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#514b44;margin-bottom:9px}
+#opportunityPanel .pm-audit-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#opportunityPanel .pm-audit-grid>div{background:#faf8f5;border-radius:9px;padding:9px;text-align:center}
+#opportunityPanel .pm-audit-grid span,#opportunityPanel .pm-audit-grid small{display:block;color:#77716a;font-size:10px}
+#opportunityPanel .pm-audit-grid b{display:block;font-size:19px;color:#f27a1a;margin:3px 0}
+#opportunityPanel .pm-audit-note{display:block;color:#77716a;font-size:10px;margin-top:9px;line-height:1.5}
 #opportunityPanel .pm-kpi{background:#fff;border:1px solid #e7e2da;border-radius:13px;padding:13px;min-width:0}
 #opportunityPanel .pm-kpi span{display:block;font-size:10px;color:#77716a;font-weight:750;letter-spacing:.4px}
 #opportunityPanel .pm-kpi b{display:block;font-size:25px;color:#f27a1a;line-height:1.4}
@@ -254,6 +261,8 @@ body{padding:28px 22px;background:radial-gradient(ellipse at 12% 0%,#fff7ef 0,tr
    <select id="opModernBrand"><option value="">Marka: Hepsi</option></select>
    <select id="opModernSort"><option value="score">Popülerlik puanı</option><option value="cart">Sepete eklenme</option><option value="bask">Sepette bekleyen</option><option value="view">İncelenme (24 saat)</option><option value="fav">Favori</option><option value="price">Fiyat</option><option value="delta">Artış (Δ Sepet)</option><option value="disc">İndirim %</option><option value="mom">Sepet/yorum</option></select>
    <label>Min. sepet <input id="opModernMin" type="number" min="0" value="0"></label>
+   <label>Min. favori <input id="opModernMinFav" type="number" min="0" placeholder="0"></label>
+   <label>Min. 24 saat <input id="opModernMinView" type="number" min="0" placeholder="0"></label>
    <label>Fiyat <input id="opModernPmin" type="number" min="0" placeholder="min"> – <input id="opModernPmax" type="number" min="0" placeholder="maks"></label>
    <label><input id="opModernRise" type="checkbox"> Yükselenler (sepet/yorum ≥ 2)</label>
    <label><input id="opModernOnly" type="checkbox" checked> Sadece sepet/inceleme verisi olanlar</label>
@@ -263,6 +272,7 @@ body{padding:28px 22px;background:radial-gradient(ellipse at 12% 0%,#fff7ef 0,tr
   </div>
   <div id="opModernStatus" class="pm-status">Henüz veri yok. Metni yapıştırıp Analiz et’e basın.</div>
   <div class="pm-kpis" id="opModernStats"></div>
+  <section class="pm-audit" id="opModernAudit" aria-live="polite"></section>
   <div class="pm-kpis pm-leaders" id="opModernLead"></div>
   <div class="pm-top" id="opModernTop"></div>
   <div class="pm-bands" id="opModernBands"></div>
@@ -566,5 +576,5 @@ window.sortOpportunityViews=function(){
 })();
 </script>
 <script src="/opportunity.js?v=20261225-studio2" defer></script>
-<script src="/opportunity-modern.js?v=20261226-debug5" defer></script>
+<script src="/opportunity-modern.js?v=20261226-audit1" defer></script>
 </body></html>
