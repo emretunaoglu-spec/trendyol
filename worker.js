@@ -45,10 +45,8 @@ function loginPage(error = "") {
 :root{color-scheme:light}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f6f5f2;color:#22231f;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 main{width:min(100%,370px);padding:8px 0}
-.brand{display:flex;align-items:center;gap:13px;margin-bottom:58px}
-.monogram{width:54px;height:54px;display:grid;place-items:center;background:transparent;border:0;outline:0;color:#25251f;flex:none}
-.monogram svg{width:54px;height:54px;display:block;overflow:visible}
-.brand-name{font-family:Georgia,"Times New Roman",serif;font-size:25px;letter-spacing:1.4px;color:#29271f}
+.brand{display:flex;align-items:center;margin-bottom:58px}
+.brand-name{font-family:Georgia,"Times New Roman",serif;font-size:34px;font-weight:400;letter-spacing:2px;color:#29271f;line-height:1}
 
 .eyebrow{margin:0 0 11px;color:#8c8068;font-size:9px;letter-spacing:1.8px;text-transform:uppercase}
 h1{margin:0 0 9px;font-family:Georgia,"Times New Roman",serif;font-size:29px;font-weight:400;letter-spacing:-.5px}
@@ -65,9 +63,9 @@ button:hover{background:#464439}
 </head>
 <body>
 <main>
-  <div class="brand"><div class="monogram" aria-label="ET monogram"><svg viewBox="0 0 64 64" role="img" aria-hidden="true"><text x="3" y="45" font-family="Georgia, Times New Roman, serif" font-size="43" letter-spacing="-5" fill="currentColor">ET</text><path d="M4 54H59" fill="none" stroke="#a58c60" stroke-width="1"/></svg></div><div class="brand-name">ET</div></div>
+  <div class="brand"><div class="brand-name" aria-label="ET">ET</div></div>
   <p class="eyebrow">SELLER INTELLIGENCE</p>
-  <h1>ET’ye hoş geldiniz.</h1>
+  <h1>Welcome</h1>
   <p class="intro">Devam etmek için parolanızı girin.</p>
   <form method="post" action="/_auth/login">
     <label for="password">PAROLA</label>
@@ -75,7 +73,7 @@ button:hover{background:#464439}
     <button type="submit">Giriş yap</button>
     ${error ? '<div class="error">Parola hatalı. Lütfen tekrar deneyin.</div>' : ''}
   </form>
-  <div class="foot">ET&nbsp;&nbsp;·&nbsp;&nbsp;TRENDYOL ANALİTİK</div>
+  
 </main>
 </body>
 </html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
