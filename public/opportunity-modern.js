@@ -104,10 +104,10 @@ function filtered(){
 function productComment(x,pool){
  const available=['cart','view','bask','fav'].filter(k=>x[k]!==null&&x[k]!==undefined);
  if(!available.length)return 'Yorum için yeterli ilgi verisi yok. Kaynakta bulunmayan metrikler tahmin edilmez.';
- const median=a=>{const v=a.filter(n=>Number.isFinite(n)).sort((a,b)=>a-b);if(!v.length)return null;const m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2};
- const compare=k=>{if(x[k]===null||x[k]===undefined)return null;const base=median(pool.map(p=>p[k]));return base===null?null:{k,high:x[k]>=base*1.2,low:x[k]<base*.8}};
+ const median=a=>{const v=a.filter(n=>Number.isFinite(n)).sort((a,b)=>a-b);if(v.length<3)return null;const m=Math.floor(v.length/2);return v.length%2?v[m]:(v[m-1]+v[m])/2};
+ const compare=k=>{if(x[k]===null||x[k]===undefined)return null;const base=median(pool.map(p=>p[k]));return base===null||base<=0?null:{k,high:x[k]>=base*1.2,low:x[k]<base*.8}};
  const signals=['cart','view','bask','fav'].map(compare).filter(Boolean),high=signals.filter(s=>s.high),low=signals.filter(s=>s.low);
- const priceBase=median(pool.map(p=>p.price)),priceKnown=x.price!==null&&priceBase!==null,expensive=priceKnown&&x.price>priceBase*1.1,cheap=priceKnown&&x.price<priceBase*.9;
+ const priceBase=median(pool.map(p=>p.price)),priceKnown=x.price!==null&&priceBase!==null&&priceBase>0,expensive=priceKnown&&x.price>priceBase*1.1,cheap=priceKnown&&x.price<priceBase*.9;
  const names={cart:'3 günlük sepet ilgisi',view:'24 saat inceleme',bask:'sepette bekleyen',fav:'favori ilgisi'},parts=[];
  if(high.length)parts.push(high.map(s=>names[s.k]+' analizdeki ürünlerin medyanının üzerinde').join(', ')+'.');
  else if(low.length)parts.push(low.map(s=>names[s.k]+' analizdeki ürünlerin medyanının altında').join(', ')+'.');
