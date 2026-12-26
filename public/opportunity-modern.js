@@ -52,6 +52,7 @@ function filtered(){
 }
 function card(title,value,sub){return '<div class="pm-kpi"><span>'+esc(title)+'</span><b>'+esc(value)+'</b><small>'+esc(sub||'')+'</small></div>'}
 function render(){
+ try {
  const all=filtered(),total=rows.length,withCart=rows.filter(x=>x.cart!==null).length,withViews=rows.filter(x=>x.view!==null).length;
  $('opModernStats').innerHTML=card('TOPLAM ÜRÜN',fmt(total),'Analize dahil edilen ilan')+card('SEPET VERİSİ',fmt(withCart),'3 günlük ekleme bilgisi bulunan')+card('24 SAAT İNCELEME',fmt(withViews),'Görüntülenme bilgisi bulunan')+card('TAKİP LİSTESİ',fmt(Object.keys(stars).length),'Kaydedilen ürün');
  const brands=[...new Set(rows.map(x=>x.brand).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')),old=$('opModernBrand').value;
@@ -68,6 +69,12 @@ function render(){
  $('opModernHead').innerHTML=cols.map(c=>'<th data-sort="'+c[1]+'">'+c[0]+(c[1]===sortKey?(sortDir<0?' ↓':' ↑'):'')+'</th>').join('');
  $('opModernBody').innerHTML=all.length?all.map((x,i)=>'<tr><td>'+(i+1)+'</td><td class="pm-title"><button class="pm-star" data-star="'+esc(key(x))+'">'+(stars[key(x)]?'★':'☆')+'</button><a href="'+esc(x.url||('https://www.trendyol.com/sr?q='+encodeURIComponent(x.id||x.title)))+'" target="_blank" rel="noopener">'+esc(x.title)+'</a></td><td><code>'+esc(x.code||'—')+'</code></td><td class="n">'+fmt(x.cart)+'</td><td class="n">'+fmt(x.view)+'</td><td class="n">'+fmt(x.bask)+'</td><td class="n">'+(x.favText||fmt(x.fav))+'</td><td class="n">'+money(x.price)+'</td><td class="n">'+(x.rating===null?'—':Number(x.rating).toFixed(1)+' ('+fmt(x.comments)+')')+'</td><td>'+esc(x.id||'—')+'</td><td class="n">'+(x.disc===null?'—':'%'+fmt(x.disc))+'</td><td class="n">'+(x.mom===null?'—':x.mom.toFixed(1))+'</td><td class="n">'+(x.delta===null?'—':(x.delta>0?'+':'')+fmt(x.delta))+'</td><td class="n"><b>'+fmt(x.score)+'</b></td></tr>').join(''):'<tr><td class="pm-empty" colspan="14">'+(total?'Filtrelere uyan ürün yok.':'Henüz veri yok. Metni yapıştırıp Analiz et’e basın.')+'</td></tr>';
  $('opModernStatus').textContent=total?all.length+' ürün gösteriliyor (toplam okunan: '+total+')'+(readHistory().length?' · son kayıt: '+new Date(readHistory().at(-1).t).toLocaleString('tr-TR'):''):'Marka sayfasından kopyaladığın metni yukarıya yapıştır.';
+ } catch(err) {
+  console.error('[Fırsat Bulucu render]',err);
+  const msg='Liste oluşturulurken hata: '+(err?.message||String(err));
+  if($('opModernStatus')) $('opModernStatus').textContent=msg;
+  if($('opModernBody')) $('opModernBody').innerHTML='<tr><td class="pm-empty" colspan="14">'+esc(msg)+'</td></tr>';
+ }
 }
 function readLegacy(){const a=legacyRows();if(a.length){rows=enrich(dedupe(a));try{localStorage.setItem('tyrows',JSON.stringify(rows))}catch{}render()}else{$('opModernStatus').textContent=$('opStatus')?.textContent||'Metin analiz edilemedi. Kaynak sayfadan kopyalanan metni kontrol et.'}}
 function analyze(add){
