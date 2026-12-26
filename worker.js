@@ -43,37 +43,37 @@ function loginPage(error = "") {
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light}
-body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f7f6f2;color:#191919;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
-main{width:min(100%,360px);padding:8px 0}
-.brand{display:flex;align-items:center;gap:12px;margin-bottom:64px}
-.monogram{width:38px;height:38px;border:1px solid #b7a987;display:grid;place-items:center;font-family:Georgia,serif;font-size:15px;letter-spacing:-2px;padding-right:2px;color:#28251f}
-.brand-name{font-family:Georgia,'Times New Roman',serif;font-size:21px;letter-spacing:.2px}
-.eyebrow{margin:0 0 12px;color:#8a806d;font-size:10px;letter-spacing:2.2px;text-transform:uppercase}
-h1{margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:30px;font-weight:400;letter-spacing:-.6px}
-.intro{margin:0 0 36px;color:#77736b;font-size:13px;line-height:1.7}
-label{display:block;margin-bottom:10px;font-size:11px;letter-spacing:.5px;color:#4b4944}
-input{display:block;width:100%;height:48px;padding:0 13px;border:1px solid #d8d5ce;border-radius:0;background:transparent;color:#191919;font:14px Arial,Helvetica,sans-serif;outline:none;transition:border-color .2s}
-input:focus{border-color:#6e644f}
-button{width:100%;height:48px;margin-top:14px;border:1px solid #202020;border-radius:0;background:#202020;color:#fff;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:background .2s,border-color .2s}
-button:hover{background:#39352e;border-color:#39352e}
-.error{margin:13px 0 0;color:#9b4038;font-size:12px}
-.foot{margin-top:58px;padding-top:16px;border-top:1px solid #e5e2db;color:#a19b90;font-size:10px;letter-spacing:1.2px}
-@media(max-width:480px){.brand{margin-bottom:54px}h1{font-size:27px}}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:#f6f5f2;color:#22231f;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+main{width:min(100%,370px);padding:8px 0}
+.brand{display:flex;align-items:center;gap:11px;margin-bottom:58px}
+.monogram{width:36px;height:36px;border:1px solid #b9aa8c;display:grid;place-items:center;font-family:Georgia,serif;font-size:14px;letter-spacing:-2px;padding-right:2px;color:#29271f}
+.brand-name{font-family:Georgia,"Times New Roman",serif;font-size:21px;letter-spacing:.1px}
+.eyebrow{margin:0 0 11px;color:#8c8068;font-size:9px;letter-spacing:1.8px;text-transform:uppercase}
+h1{margin:0 0 9px;font-family:Georgia,"Times New Roman",serif;font-size:29px;font-weight:400;letter-spacing:-.5px}
+.intro{margin:0 0 31px;color:#77766f;font-size:13px;line-height:1.65}
+label{display:block;margin-bottom:9px;font-size:10px;letter-spacing:1px;color:#57564f}
+input{display:block;width:100%;height:47px;padding:0 12px;border:1px solid #d9d7d0;border-radius:2px;background:#fff;color:#222;font:14px inherit;outline:none;transition:border-color .18s}
+input:focus{border-color:#9d8c6c}
+button{width:100%;height:46px;margin-top:12px;border:1px solid #282821;border-radius:2px;background:#282821;color:#fff;font-size:10px;font-weight:600;letter-spacing:1.25px;text-transform:uppercase;cursor:pointer;transition:background .18s}
+button:hover{background:#464439}
+.error{margin:12px 0 0;color:#9b4038;font-size:12px}
+.foot{margin-top:48px;color:#a09b8f;font-size:9px;letter-spacing:1.25px}
+@media(max-width:480px){.brand{margin-bottom:48px}h1{font-size:27px}}
 </style>
 </head>
 <body>
 <main>
   <div class="brand"><div class="monogram">ET</div><div class="brand-name">EmreT</div></div>
-  <p class="eyebrow">Seller Intelligence</p>
-  <h1>Hoş geldiniz.</h1>
-  <p class="intro">Çalışma alanınıza devam etmek için parolanızı girin.</p>
+  <p class="eyebrow">SELLER INTELLIGENCE</p>
+  <h1>EmreT’ye hoş geldiniz.</h1>
+  <p class="intro">Devam etmek için parolanızı girin.</p>
   <form method="post" action="/_auth/login">
     <label for="password">PAROLA</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
     <button type="submit">Giriş yap</button>
     ${error ? '<div class="error">Parola hatalı. Lütfen tekrar deneyin.</div>' : ''}
   </form>
-  <div class="foot">EMRET · SELLER STUDIO</div>
+  <div class="foot">EMRET&nbsp;&nbsp;·&nbsp;&nbsp;TRENDYOL ANALİTİK</div>
 </main>
 </body>
 </html>`, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
