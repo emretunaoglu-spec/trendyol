@@ -39,24 +39,24 @@ function parseHtmlCards(raw){
  return out;
 }
 function plainMetricRows(raw){
- const out=[],norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
- const chunks=String(raw||'').split(/sepete\\s+ekle/ig);
+ const out=[],norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+ const chunks=String(raw||'').split(/sepete\s+ekle/ig);
  for(const chunk of chunks){
-  const lines=chunk.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);
+  const lines=chunk.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
   if(!lines.length)continue;
   const patterns=[
-   {key:'cart',re:/3\\s*g[uü]nde\\s*([\\d.,]+)\\s*(B?)\\s*ki[sş]i\\s*ekledi/i},
-   {key:'view',re:/(?:son\\s*)?24\\s*saat(?:te)?\\s*([\\d.,]+)\\s*(B?)\\s*(?:ki[sş]i\\s*)?(?:inceledi|g[oö]r[uü]nt[uü]ledi|ziyaret etti)/i},
-   {key:'fav',re:/([\\d.,]+)\\s*(B?)\\s*ki[sş]i\\s*favoriledi/i},
-   {key:'bask',re:/([\\d.,]+)\\s*(B?)\\s*ki[sş]inin\\s*sepetinde/i}
+   {key:'cart',re:/3\s*g[uü]nde\s*([\d.,]+)\s*(B?)\s*ki[sş]i\s*(?:sepete\s*)?ekledi/i},
+   {key:'view',re:/(?:son\s*)?24\s*saat(?:te)?\s*([\d.,]+)\s*(B?)\s*(?:ki[sş]i\s*)?(?:inceledi|g[oö]r[uü]nt[uü]ledi|ziyaret etti)/i},
+   {key:'fav',re:/([\d.,]+)\s*(B?)\s*ki[sş]i\s*favoriledi/i},
+   {key:'bask',re:/([\d.,]+)\s*(B?)\s*ki[sş]inin\s*sepetinde/i}
   ];
   const item={title:'',cart:null,view:null,fav:null,bask:null,favText:''};
   let metricAt=Infinity;
-  for(const p of patterns){const m=chunk.match(p.re);if(m){const v=parseNum(m[1]+(m[2]||''));item[p.key]=v;if(p.key==='fav')item.favText=m[1]+(m[2]||'');metricAt=Math.min(metricAt,lines.findIndex(x=>p.re.test(x)));}}
+  for(const p of patterns){const m=chunk.match(p.re);if(m){item[p.key]=parseNum(m[1]+(m[2]||''));if(p.key==='fav')item.favText=m[1]+(m[2]||'');const ix=lines.findIndex(x=>p.re.test(x));if(ix>=0)metricAt=Math.min(metricAt,ix);}}
   if(metricAt!==Infinity){
-   for(let i=Math.min(metricAt,lines.length-1)-1;i>=0;i--){
+   for(let i=metricAt-1;i>=0;i--){
     const s=lines[i];
-    if(s.length>8&&!/^(damga|hizli teslimat|super kampanya|super firsat urunu|en cok|flaş|flash|🚀|🧡|❤️|sepette|kargo bedava)/i.test(s)&&!/[🧡❤️🚀]/u.test(s)){item.title=s;break}
+    if(s.length>8&&!/^(damga|hizli teslimat|super kampanya|super firsat urunu|en cok|flaş|flash|sepette|kargo bedava)/i.test(s)&&!/[🧡❤️🚀]/u.test(s)){item.title=s;break}
    }
   }
   if(item.title&&(item.cart!==null||item.view!==null||item.fav!==null||item.bask!==null)){item.match=norm(item.title);out.push(item)}
@@ -65,9 +65,11 @@ function plainMetricRows(raw){
 }
 function mergePlainMetrics(items,plain){
  if(!plain?.length)return items;
- const norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+ const norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
  return items.map(x=>{
-  const a=norm(x.title),hit=plain.find(p=>p.match===a)||plain.find(p=>a&&p.match&&(p.match.includes(a)||a.includes(p.match))&&Math.min(a.length,p.match.length)>18);
+  const a=norm(x.title),tokens=a.match(/[a-z0-9]{3,}/g)||[];
+  let hit=plain.find(p=>p.match===a)||plain.find(p=>a&&p.match&&(p.match.includes(a)||a.includes(p.match))&&Math.min(a.length,p.match.length)>18);
+  if(!hit&&tokens.length)hit=plain.map(p=>{const pt=p.match.match(/[a-z0-9]{3,}/g)||[];const overlap=tokens.filter(t=>pt.includes(t)).length;return {p,score:overlap/Math.max(1,Math.min(tokens.length,pt.length))}}).filter(z=>z.score>=0.72).sort((u,v)=>v.score-u.score)[0]?.p;
   if(!hit)return x;
   const y={...x};['cart','view','fav','bask'].forEach(k=>{if(y[k]===null||y[k]===undefined)y[k]=hit[k]});if(!y.favText&&hit.favText)y.favText=hit.favText;return y;
  });
