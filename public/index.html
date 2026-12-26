@@ -239,6 +239,30 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  .secure-chip{display:none}
 }
 
+
+/* Unified module introductions */
+.module-hero,.pm-hero{
+ width:100%;box-sizing:border-box;margin:0 0 18px!important;padding:25px 28px!important;
+ background:#fff!important;color:#202b3b!important;border:1px solid #e7e9ed!important;
+ border-left:3px solid #a58c60!important;border-radius:4px!important;box-shadow:none!important;
+}
+.module-eyebrow,.pm-eyebrow{
+ display:block;font-size:10px!important;line-height:1.4;letter-spacing:1.55px!important;
+ font-weight:700!important;color:#8a795b!important;opacity:1!important;
+}
+.module-hero h2,.pm-hero h2{
+ margin:8px 0 6px!important;padding:0!important;border:0!important;
+ color:#202b3b!important;font-size:clamp(23px,2.4vw,29px)!important;
+ line-height:1.2!important;letter-spacing:-.7px!important;font-weight:650!important;
+}
+.module-hero p,.pm-hero p{
+ max-width:820px!important;margin:0!important;color:#727d8c!important;
+ font-size:13px!important;line-height:1.65!important;
+}
+#profitPanel .module-hero{margin-bottom:20px!important}
+#opportunityPanel .pm-hero{background:#fff!important}
+@media(max-width:760px){.module-hero,.pm-hero{padding:19px 17px!important;margin-bottom:14px!important}.module-hero h2,.pm-hero h2{font-size:22px!important}}
+
 </style>
 </head>
 <body>
@@ -253,7 +277,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  <button type="button" class="app-tab" data-app-tab="profit"><span class="tab-icon">₺</span><span><b>Kâr Analizi</b><small>Birim ekonomi</small></span></button>
 </nav>
 <section id="profitPanel" class="panel profit-panel" hidden>
- <div class="profit-heading"><div><span class="profit-eyebrow">KÂRLILIK LABORATUVARI</span><h2>Bir ürün gerçekten ne kazandırıyor?</h2><p>Satış fiyatından komisyonu, kampanyayı, kargoyu ve tüm masrafları düş. Ürün başına kalan net tutarı gör.</p></div><span class="profit-mark">₺</span></div>
+ <div class="module-hero"><div class="module-eyebrow">ET · PROFIT ANALYTICS</div><h2>Kâr Analizi</h2><p>Satış fiyatı, ürün maliyeti ve operasyonel giderleri birlikte değerlendir. Ürün başına gerçekçi kârlılık görünümünü hesapla.</p></div>
  <div class="profit-layout">
   <div class="profit-input-card">
    <div class="profit-card-title"><b>Ürün ve satış bilgileri</b><span>Değerleri değiştirdikçe hesaplama yenilenir</span></div>
@@ -284,6 +308,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  </div>
  <div class="profit-disclaimer">Bu hesaplama girilen oranlara dayalı tahmindir. KDV, iade, reklam, paketleme, fatura ve kategoriye özel ek kesintiler dahil olmayabilir. Kesin mutabakat için Trendyol hakediş raporunu esas al.</div>
 </section>
+<div class="module-hero"><div class="module-eyebrow">ET · PRODUCT OPERATIONS</div><h2>Excel Hazırlayıcı</h2><p>Kaynak ürün verilerini Trendyol kategori şablonuna uygun şekilde düzenle. Model kodlarını eşleştir, ürün başlıklarını optimize et ve yüklemeye hazır Excel dosyanı oluştur.</p></div>
 <section class="panel"><h2>1. Excel dosyalarını yükle</h2><div class="grid">
 <div class="field"><label for="source">Korayspor kaynak Excel’i</label><input class="file" id="source" type="file" accept=".xlsx,.xls"><span class="hint">Ürünlerin bulunduğu Excel dosyası.</span></div>
 <div class="field"><label for="template">Trendyol kategori Excel şablonu</label><input class="file" id="template" type="file" accept=".xlsx,.xls"><span class="hint">Trendyol’dan indirdiğin boş şablon.</span></div>
@@ -301,7 +326,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 
 <section class="panel" id="opportunityPanel" hidden>
  <div class="pm-wrap">
-  <div class="pm-hero"><div class="pm-eyebrow">ET · ÜRÜN KEŞFİ</div><h2>Trendyol Popüler Ürün Bulucu</h2><p>Marka sayfasını aç, en alta kadar kaydır, Ctrl+A / Ctrl+C ile kopyala ve buraya yapıştır. Ürünleri sepete eklenme, görüntülenme, favori ve popülerlik göstergelerine göre incele.</p></div>
+  <div class="module-hero pm-hero"><div class="module-eyebrow">ET · MARKET INTELLIGENCE</div><h2>Trendyol Popüler Ürün Bulucu</h2><p>Ürün talebini ve pazar sinyallerini tek ekranda incele. Marka sayfasındaki ürün listesini kopyalayıp buraya ekle; sepete eklenme, görüntülenme, favori ve popülerlik göstergelerini analiz et.</p></div>
   <textarea id="opModernInput" class="pm-input" placeholder="Trendyol marka sayfasından kopyaladığın metni buraya yapıştır…"></textarea>
   <div class="pm-actions"><button id="opModernAnalyze" class="pm-primary">Analiz et (listeyi değiştir)</button><button id="opModernAdd">Mevcut listeye ekle</button><button id="opModernClear">Temizle</button><button id="opModernSnap">Bugünkü kaydı sakla</button><button id="opModernHistClear">Geçmişi sil</button><button id="opModernBackup">Verileri kopyala (yedek)</button><button id="opModernRestore">Yedekten yükle</button></div>
   <div class="pm-filters">
