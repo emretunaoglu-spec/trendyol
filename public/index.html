@@ -39,12 +39,7 @@
 @media(max-width:700px){.op-upload-grid{grid-template-columns:1fr}.op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.app-tabs{position:sticky;top:0;z-index:5}.app-tab{font-size:12px;padding:11px 7px}}
 
 
-/* Fırsat Bulucu: geniş ekranda alanı verimli kullan, tabloları ekrana sığdır */
-body:has(#opportunityPanel:not([hidden])){padding:14px 12px}
-body:has(#opportunityPanel:not([hidden])) .wrap{max-width:1600px}
-body:has(#opportunityPanel:not([hidden])) .head{margin-bottom:12px}
-body:has(#opportunityPanel:not([hidden])) .head h1{font-size:22px}
-body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
+/* Fırsat Bulucu içerik yoğunluğu ayarları; ana sayfa ölçüleri ortak sistemden gelir */
 #opportunityPanel .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 #opportunityPanel textarea{min-height:76px;padding:8px;font-size:12px}
 #opportunityPanel input{padding:8px;font-size:13px}
@@ -67,7 +62,7 @@ body:has(#opportunityPanel:not([hidden])) .panel{padding:16px;margin:10px 0}
 #opportunityPanel .op-kpi strong{font-size:20px}
 #opportunityPanel .op-table-wrap{margin-top:9px}
 @media(max-width:900px){#opportunityPanel .grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:780px}}
-@media(max-width:600px){body:has(#opportunityPanel:not([hidden])){padding:8px 6px}body:has(#opportunityPanel:not([hidden])) .panel{padding:10px}#opportunityPanel .grid{grid-template-columns:1fr}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:760px}}
+@media(max-width:600px){#opportunityPanel .grid{grid-template-columns:1fr}#opportunityPanel .op-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .op-main-table table{min-width:760px}}
 
 
 /* Opportunity Studio — premium analytics workspace */
@@ -308,6 +303,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  </div>
  <div class="profit-disclaimer">Bu hesaplama girilen oranlara dayalı tahmindir. KDV, iade, reklam, paketleme, fatura ve kategoriye özel ek kesintiler dahil olmayabilir. Kesin mutabakat için Trendyol hakediş raporunu esas al.</div>
 </section>
+<div class="module-hero"><div class="module-eyebrow">ET · PRODUCT OPERATIONS</div><h2>Excel Hazırlayıcı</h2><p>Ürün verilerini düzenle, model kodlarını eşleştir ve Trendyol’a yüklemeye hazır Excel dosyanı oluştur.</p></div>
 <section class="panel"><h2>1. Excel dosyalarını yükle</h2><div class="grid">
 <div class="field"><label for="source">Korayspor kaynak Excel’i</label><input class="file" id="source" type="file" accept=".xlsx,.xls"><span class="hint">Ürünlerin bulunduğu Excel dosyası.</span></div>
 <div class="field"><label for="template">Trendyol kategori Excel şablonu</label><input class="file" id="template" type="file" accept=".xlsx,.xls"><span class="hint">Trendyol’dan indirdiğin boş şablon.</span></div>
