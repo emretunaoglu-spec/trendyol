@@ -204,6 +204,41 @@ body{padding:28px 22px;background:radial-gradient(ellipse at 12% 0%,#fff7ef 0,tr
 .head{box-shadow:none;border-radius:3px}
 .panel,.app-tab{box-shadow:none;border-radius:4px}
 button{border-radius:3px}
+
+/* Shared page system — identical canvas and rhythm across all three workspaces */
+body{padding:32px 24px!important;background:#f4f5f7!important}
+.wrap{width:min(100%,1440px)!important;max-width:1440px!important;margin:0 auto!important}
+.head{width:100%;margin:0 0 20px!important;padding:24px 28px!important}
+.app-tabs{width:100%;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important;margin:0 0 20px!important;padding:0!important}
+.app-tab{min-width:0;min-height:66px;padding:13px 16px!important}
+main.wrap>section.panel{width:100%;max-width:none;margin:0 0 16px!important}
+#opportunityPanel{width:100%;max-width:none;margin:0 0 16px!important;padding:0!important}
+#opportunityPanel .pm-wrap{width:100%;max-width:none!important;margin:0}
+#profitPanel{width:100%;max-width:none}
+main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!important}
+#profitPanel{padding:25px!important}
+#opportunityPanel .pm-hero{margin-top:0}
+#opportunityPanel .pm-input,#opportunityPanel .pm-actions,#opportunityPanel .pm-filters,#opportunityPanel .pm-audit,#opportunityPanel .pm-chart,#opportunityPanel .pm-table-wrap{width:100%}
+@media(max-width:760px){
+ body{padding:14px 12px!important}
+ .head{padding:18px 16px!important;margin-bottom:14px!important}
+ .app-tabs{gap:7px!important;margin-bottom:14px!important}
+ .app-tab{min-height:58px;padding:10px 9px!important}
+ main.wrap>section.panel:not(#profitPanel):not(#opportunityPanel){padding:16px!important}
+ #profitPanel{padding:16px!important}
+ #opportunityPanel{padding:0!important}
+}
+@media(max-width:520px){
+ body{padding:10px 8px!important}
+ .app-tabs{gap:5px!important}
+ .app-tab{justify-content:center;min-height:54px;padding:8px 5px!important}
+ .app-tab .tab-icon{width:28px;height:28px}
+ .app-tab b{font-size:10px}
+ .app-tab small{font-size:9px}
+ .head{padding:16px 13px!important}
+ .secure-chip{display:none}
+}
+
 </style>
 </head>
 <body>
