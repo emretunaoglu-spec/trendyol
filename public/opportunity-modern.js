@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id), fmt=n=>n===null||n===undefined||!Number.isFinite(Number(n))?'—':Number(n).toLocaleString('tr-TR'), money=n=>n?Number(n).toLocaleString('tr-TR',{maximumFractionDigits:2})+' TL':'—';
-const parseNum=s=>{if(s===null||s===undefined)return null;let v=String(s).trim();if(!v||v==='—')return null;v=v.replace(/[^\d,.-]/g,'');if(!v)return null;if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');else v=v.replace(',','.');const n=Number(v);return Number.isFinite(n)?n:null};
+const parseNum=s=>{if(s===null||s===undefined)return null;let raw=String(s).trim();if(!raw||raw==='—')return null;const mult=/b\s*$/i.test(raw)?1000:1;let v=raw.replace(/b\s*$/i,'').replace(/[^\d,.-]/g,'');if(!v)return null;if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');else if(v.includes(','))v=v.replace(',','.');else if(/\.\d{3}$/.test(v)||/\.\d{3}(?:\.|$)/.test(v))v=v.replace(/\./g,'');const n=Number(v)*mult;return Number.isFinite(n)?n:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=x=>String(x.id||x.code||x.title).toLocaleLowerCase('tr');
 let rows=[],sortKey='score',sortDir=-1,stars={};try{stars=JSON.parse(localStorage.getItem('tystar')||'{}')}catch{}
@@ -8,10 +8,11 @@ const readHistory=()=>{try{return JSON.parse(localStorage.getItem('tyhist')||'[]
 function legacyRows(){
  const body=$('opResultsBody');if(!body)return [];
  return [...body.querySelectorAll('tr')].filter(tr=>!tr.querySelector('.op-empty')).map(tr=>{
-  const c=[...tr.children],a=c[1]?.querySelector('a'),ratingText=c[8]?.textContent||'',ratingMatch=ratingText.match(/(\d+(?:[.,]\d+)?)\s*\(([\d.,]+)\)/);
-  const title=a?.textContent?.trim()||c[1]?.textContent?.trim()||'Ürün';
-  const fav=c[6]?.textContent?.trim()||'',id=c[9]?.textContent?.trim()||c[2]?.textContent?.trim()||'';
-  return {title,id,code:c[2]?.textContent?.trim()||'',cart:parseNum(c[3]?.textContent),view:parseNum(c[4]?.textContent),bask:null,fav:parseNum(fav),favText:fav,price:parseNum(c[7]?.textContent),rating:ratingMatch?parseNum(ratingMatch[1]):null,comments:ratingMatch?parseNum(ratingMatch[2]):parseNum((ratingText.match(/([\d.,]+)\s*yorum/i)||[])[1]),url:a?.href||'',brand:(title.split(/\s+/)[0]||'').trim(),disc:null};
+  const c=[...tr.children],a=c[7]?.querySelector('a'),ratingText=c[5]?.textContent||'',ratingMatch=ratingText.match(/(\d+(?:[.,]\d+)?)/),commentMatch=ratingText.match(/([\d.,]+)\s*yorum/i);
+  const title=c[0]?.querySelector('b')?.textContent?.trim()||c[0]?.textContent?.trim()||'Ürün';
+  const fav=c[4]?.textContent?.trim()||'',id=c[1]?.textContent?.trim()||'';
+  const priceText=c[6]?.textContent||'',priceMatch=priceText.match(/[\d.]+(?:,\d{1,2})?/);
+  return {title,id,code:id,cart:parseNum(c[2]?.textContent),view:parseNum(c[3]?.textContent),bask:null,fav:parseNum(fav),favText:fav,price:priceMatch?parseNum(priceMatch[0]):null,rating:ratingMatch?parseNum(ratingMatch[1]):null,comments:commentMatch?parseNum(commentMatch[1]):null,url:a?.href||'',brand:(title.split(/\s+/)[0]||'').trim(),disc:null};
  }).filter(x=>x.title);
 }
 function dedupe(a){const m=new Map();for(const x of a){const k=key(x);if(!m.has(k))m.set(k,x);else{const p=m.get(k);['cart','view','bask','fav','price','rating','comments'].forEach(f=>{if(p[f]===null&&x[f]!==null)p[f]=x[f]});if(!p.url&&x.url)p.url=x.url}}return [...m.values()]}
