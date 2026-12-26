@@ -38,6 +38,40 @@ function parseHtmlCards(raw){
  });
  return out;
 }
+function plainMetricRows(raw){
+ const out=[],norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+ const chunks=String(raw||'').split(/sepete\\s+ekle/ig);
+ for(const chunk of chunks){
+  const lines=chunk.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);
+  if(!lines.length)continue;
+  const patterns=[
+   {key:'cart',re:/3\\s*g[uü]nde\\s*([\\d.,]+)\\s*(B?)\\s*ki[sş]i\\s*ekledi/i},
+   {key:'view',re:/(?:son\\s*)?24\\s*saat(?:te)?\\s*([\\d.,]+)\\s*(B?)\\s*(?:ki[sş]i\\s*)?(?:inceledi|g[oö]r[uü]nt[uü]ledi|ziyaret etti)/i},
+   {key:'fav',re:/([\\d.,]+)\\s*(B?)\\s*ki[sş]i\\s*favoriledi/i},
+   {key:'bask',re:/([\\d.,]+)\\s*(B?)\\s*ki[sş]inin\\s*sepetinde/i}
+  ];
+  const item={title:'',cart:null,view:null,fav:null,bask:null,favText:''};
+  let metricAt=Infinity;
+  for(const p of patterns){const m=chunk.match(p.re);if(m){const v=parseNum(m[1]+(m[2]||''));item[p.key]=v;if(p.key==='fav')item.favText=m[1]+(m[2]||'');metricAt=Math.min(metricAt,lines.findIndex(x=>p.re.test(x)));}}
+  if(metricAt!==Infinity){
+   for(let i=Math.min(metricAt,lines.length-1)-1;i>=0;i--){
+    const s=lines[i];
+    if(s.length>8&&!/^(damga|hizli teslimat|super kampanya|super firsat urunu|en cok|flaş|flash|🚀|🧡|❤️|sepette|kargo bedava)/i.test(s)&&!/[🧡❤️🚀]/u.test(s)){item.title=s;break}
+   }
+  }
+  if(item.title&&(item.cart!==null||item.view!==null||item.fav!==null||item.bask!==null)){item.match=norm(item.title);out.push(item)}
+ }
+ return out;
+}
+function mergePlainMetrics(items,plain){
+ if(!plain?.length)return items;
+ const norm=s=>String(s||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
+ return items.map(x=>{
+  const a=norm(x.title),hit=plain.find(p=>p.match===a)||plain.find(p=>a&&p.match&&(p.match.includes(a)||a.includes(p.match))&&Math.min(a.length,p.match.length)>18);
+  if(!hit)return x;
+  const y={...x};['cart','view','fav','bask'].forEach(k=>{if(y[k]===null||y[k]===undefined)y[k]=hit[k]});if(!y.favText&&hit.favText)y.favText=hit.favText;return y;
+ });
+}
 function dedupe(a){const m=new Map();for(const x of a){const k=key(x);if(!m.has(k))m.set(k,x);else{const p=m.get(k);['cart','view','bask','fav','price','rating','comments'].forEach(f=>{if(p[f]===null&&x[f]!==null)p[f]=x[f]});if(!p.url&&x.url)p.url=x.url}}return [...m.values()]}
 function snapshotDelta(x){const h=readHistory();for(let i=h.length-1;i>=0;i--){const p=(h[i].items||[]).find(y=>y.key===key(x));if(p)return x.cart!==null&&p.cart!==null?x.cart-p.cart:null}return null}
 function enrich(a){const numeric=['cart','view','bask','fav','price','rating','comments','disc'];const normalized=a.map(raw=>{const x={...raw};numeric.forEach(k=>{if(x[k]!==null&&x[k]!==undefined&&x[k]!==''){const n=parseNum(x[k]);x[k]=n===null?null:n}else x[k]=null});x.title=String(x.title||x.name||'Ürün');x.brand=String(x.brand||'');x.code=String(x.code||'');x.id=String(x.id||'');x.url=String(x.url||'');x.favText=String(x.favText||'');return x});const max={};['cart','view','bask','fav'].forEach(k=>max[k]=Math.max(1,...normalized.map(x=>x[k]||0)));return normalized.map(x=>{const weights={cart:30,view:25,bask:25,fav:20};let score=0;Object.keys(weights).forEach(k=>score+=weights[k]*Math.log1p(x[k]||0)/Math.log1p(max[k]));return {...x,delta:snapshotDelta(x),mom:x.comments>0&&x.cart!==null?x.cart/x.comments:null,score:Math.round(score)}})}
@@ -76,12 +110,12 @@ function render(){
   if($('opModernBody')) $('opModernBody').innerHTML='<tr><td class="pm-empty" colspan="14">'+esc(msg)+'</td></tr>';
  }
 }
-function readLegacy(){const a=legacyRows();if(a.length){rows=enrich(dedupe(a));try{localStorage.setItem('tyrows',JSON.stringify(rows))}catch{}render()}else{$('opModernStatus').textContent=$('opStatus')?.textContent||'Metin analiz edilemedi. Kaynak sayfadan kopyalanan metni kontrol et.'}}
+function readLegacy(plain=[]){const a=mergePlainMetrics(legacyRows(),plain);if(a.length){rows=enrich(dedupe(a));try{localStorage.setItem('tyrows',JSON.stringify(rows))}catch{}render()}else{$('opModernStatus').textContent=$('opStatus')?.textContent||'Metin analiz edilemedi. Kaynak sayfadan kopyalanan metni kontrol et.'}}
 function analyze(add){
  const input=$('opModernInput').value.trim();if(!input){$('opModernStatus').textContent='Önce Trendyol marka sayfasından kopyaladığın metni yapıştır.';return}
- const fromHtml=parseHtmlCards(pastedHtml);
- if(fromHtml.length){rows=enrich(dedupe(add?[...rows,...fromHtml]:fromHtml));try{localStorage.setItem('tyrows',JSON.stringify(rows))}catch{}render();$('opModernStatus').textContent=fromHtml.length+' ürün HTML sayfa verisinden okundu. Bulunmayan metrikler boş bırakıldı.';pastedHtml='';return}
- const legacy=$('opSearchText');legacy.value=add?(legacy.value.trim()+'\n\n'+input):input;$('opAnalyze').click();setTimeout(readLegacy,0);
+ const plain=plainMetricRows(input),fromHtml=parseHtmlCards(pastedHtml);
+ if(fromHtml.length){const merged=mergePlainMetrics(fromHtml,plain);rows=enrich(dedupe(add?[...rows,...merged]:merged));try{localStorage.setItem('tyrows',JSON.stringify(rows))}catch{}render();$('opModernStatus').textContent=fromHtml.length+' ürün HTML sayfa verisinden okundu. Bulunmayan metrikler boş bırakıldı.';pastedHtml='';return}
+ const legacy=$('opSearchText');legacy.value=add?(legacy.value.trim()+'\n\n'+input):input;$('opAnalyze').click();setTimeout(()=>readLegacy(plain),0);
 }
 function saveSnap(){if(!rows.length){$('opModernStatus').textContent='Önce ürünleri analiz et.';return}const h=readHistory();h.push({t:Date.now(),items:rows.map(x=>({key:key(x),cart:x.cart,price:x.price,fav:x.fav,comments:x.comments}))});try{localStorage.setItem('tyhist',JSON.stringify(h.slice(-10)));localStorage.setItem('tyrows',JSON.stringify(rows));render();$('opModernStatus').textContent='Bugünkü kayıt saklandı. Sonraki analizde Δ Sepet farkı gösterilecek.'}catch(e){$('opModernStatus').textContent='Kayıt saklanamadı: '+e.message}}
 function copyTable(){const a=filtered(),head=['#','Ürün','Ürün kodu','Sepet 3 gün','İnceleme 24 saat','Sepette','Favori','Fiyat','Puan','Trendyol no','İndirim','Sepet/yorum','Δ Sepet','Popülerlik'];const lines=[head,...a.map((x,i)=>[i+1,x.title,x.code,x.cart,x.view,x.bask,x.favText||x.fav,x.price,x.rating,x.id,x.disc,x.mom,x.delta,x.score])];navigator.clipboard.writeText(lines.map(r=>r.map(v=>String(v??'')).join('\t')).join('\n')).then(()=>$('opModernStatus').textContent='Tablo panoya kopyalandı.').catch(()=>$('opModernStatus').textContent='Pano erişimi engellendi.')}
