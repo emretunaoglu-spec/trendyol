@@ -113,11 +113,11 @@ function extractCardProofs(html) {
 function inspectSocialEvidence(source) {
   const raw = String(source || "");
   const counts = {};
-  const tokens = raw.match(/[A-Za-z_$][\\w$.-]{2,89}/g) || [];
+  const tokens = raw.match(/[A-Za-z_$][\w$.-]{2,89}/g) || [];
   for (const token of tokens) {
     if (/(?:social.?proof|basket|cart|order|favorite|favourite|bookmark|viewcount|pageview|impression|stamp|badge)/i.test(token)) counts[token]=(counts[token]||0)+1;
   }
-  const states = [...new Set([...raw.matchAll(/(?:window\\.)?([A-Za-z_$][\\w$]*(?:INITIAL_STATE|APP_STATE|PAGE_STATE|INITIAL_DATA|APP_DATA)[\\w$]*)/gi)].map(x=>x[1]))].slice(0,20);
+  const states = [...new Set([...raw.matchAll(/(?:window\.)?([A-Za-z_$][\w$]*(?:INITIAL_STATE|APP_STATE|PAGE_STATE|INITIAL_DATA|APP_DATA)[\w$]*)/gi)].map(x=>x[1]))].slice(0,20);
   let parsed=null;
   try { parsed=JSON.parse(raw); } catch (_) {}
   const paths={}, samples={};
