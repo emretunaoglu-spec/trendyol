@@ -7,12 +7,16 @@ let rows=[],sortKey='score',sortDir=-1,stars={},matchStats={plainRows:0,matchedR
 const readHistory=()=>{try{return JSON.parse(localStorage.getItem('tyhist')||'[]')}catch{return []}};
 function legacyRows(){
  const body=$('opResultsBody');if(!body)return [];
+ const heads=[...(body.closest('table')?.querySelectorAll('thead th')||[])].map(th=>th.textContent.trim().toLocaleLowerCase('tr'));
+ const col=(...terms)=>{const i=heads.findIndex(h=>terms.some(t=>h.includes(t)));return i>=0?i:-1};
+ const ix={title:col('ürün'),id:col('ürün id','id'),cart:col('3 gün sepet','sepet'),view:col('24 saat','görüntüleme'),fav:col('favori'),rating:col('puan'),price:col('fiyat'),link:heads.length-1};
+ const txt=(cells,i)=>i>=0?cells[i]?.textContent?.trim()||'':'';
  return [...body.querySelectorAll('tr')].filter(tr=>!tr.querySelector('.op-empty')).map(tr=>{
-  const c=[...tr.children],a=c[7]?.querySelector('a'),ratingText=c[5]?.textContent||'',ratingMatch=ratingText.match(/(\d+(?:[.,]\d+)?)/),commentMatch=ratingText.match(/([\d.,]+)\s*yorum/i);
-  const title=c[0]?.querySelector('b')?.textContent?.trim()||c[0]?.textContent?.trim()||'Ürün';
-  const fav=c[4]?.textContent?.trim()||'',id=c[1]?.textContent?.trim()||'';
-  const priceText=c[6]?.textContent||'',priceMatch=priceText.match(/[\d.]+(?:,\d{1,2})?/);
-  return {title,id,code:id,cart:parseNum(c[2]?.textContent),view:parseNum(c[3]?.textContent),bask:null,fav:parseNum(fav),favText:fav,price:priceMatch?parseNum(priceMatch[0]):null,rating:ratingMatch?parseNum(ratingMatch[1]):null,comments:commentMatch?parseNum(commentMatch[1]):null,url:a?.href||'',brand:(title.split(/\s+/)[0]||'').trim(),disc:null};
+  const c=[...tr.children],titleCell=c[ix.title],title=titleCell?.querySelector('b')?.textContent?.trim()||txt(c,ix.title)||'Ürün';
+  const ratingText=txt(c,ix.rating),ratingMatch=ratingText.match(/(?:^|\\s)([0-5](?:[.,]\\d+)?)(?=\\s|$|\\()/),commentMatch=ratingText.match(/([\\d.,]+)\\s*yorum/i);
+  const fav=txt(c,ix.fav),id=txt(c,ix.id),priceText=txt(c,ix.price),priceMatch=priceText.match(/[\\d.]+(?:,\\d{1,2})?/);
+  const a=c[ix.link]?.querySelector('a')||titleCell?.querySelector('a');
+  return {title,id,code:id,cart:parseNum(txt(c,ix.cart)),view:parseNum(txt(c,ix.view)),bask:null,fav:parseNum(fav),favText:fav,price:priceMatch?parseNum(priceMatch[0]):null,rating:ratingMatch?parseNum(ratingMatch[1]):null,comments:commentMatch?parseNum(commentMatch[1]):null,url:a?.href||'',brand:(title.split(/\\s+/)[0]||'').trim(),disc:null};
  }).filter(x=>x.title);
 }
 function parseHtmlCards(raw){
@@ -59,7 +63,8 @@ function plainMetricRows(raw){
     if(s.length>8&&!/^(damga|hizli teslimat|super kampanya|super firsat urunu|en cok|flaş|flash|sepette|kargo bedava)/i.test(s)&&!/[🧡❤️🚀]/u.test(s)){item.title=s;break}
    }
   }
-  if(item.title&&(item.cart!==null||item.view!==null||item.fav!==null||item.bask!==null)){item.match=norm(item.title);out.push(item)}
+  const productId=(chunk.match(/-p-(\\d+)/i)||[])[1]||'';
+  if((item.title||productId)&&(item.cart!==null||item.view!==null||item.fav!==null||item.bask!==null)){item.id=productId;item.match=norm(item.title);out.push(item)}
  }
  return out;
 }
@@ -71,7 +76,8 @@ function mergePlainMetrics(items,plain){
  return items.map(x=>{
   const a=norm(x.title),tokens=a.match(/[a-z0-9]{3,}/g)||[];
   let candidates=plain.map((p,i)=>({p,i,score:0}));
-  let exact=candidates.filter(z=>z.p.match===a&&!used.has(z.i));
+  const idHits=candidates.filter(z=>z.p.id&&String(z.p.id)===String(x.id)&&!used.has(z.i));
+  let exact=idHits.length?idHits:candidates.filter(z=>z.p.match===a&&!used.has(z.i));
   let hit=exact.length===1?exact[0]:null;
   if(exact.length>1)matchStats.ambiguousRows++;
   if(!hit&&!exact.length){
