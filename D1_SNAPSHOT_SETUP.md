@@ -31,7 +31,7 @@ npx wrangler secret put SNAPSHOT_INGEST_TOKEN
 
 Gizli anahtar olarak uzun, rastgele bir değer kullan. Aynı değeri bilgisayardaki `.snapshot-token` dosyasına tek satır olarak kaydet. Bu dosyayı GitHub'a yükleme.
 
-## 3) Yerel taramayı çalıştır
+## 3) Otomatik geçmiş kaydı\n\nArtık ayrı bir Node.js betiği, `.snapshot-token` dosyası veya bilgisayarda zamanlanmış görev gerekmez. Uygulamadaki **Otomatik Tarama** modülünde her arama yaptığında Worker, arama yanıtındaki ürün kimliği, mevcutsa favori, yorum ve fiyat alanlarını doğrudan D1'e kaydeder. Aynı ürünleri farklı günlerde yeniden taradıkça geçmiş karşılaştırmaları oluşur. İlk tarama yalnızca başlangıç kaydıdır; yaklaşık 3 günlük değişim için en az 60–84 saat sonra yeniden tarama gerekir.\n\nEski yerel betik aşağıdaki isteğe bağlı yöntem olarak kalmıştır.\n\n## 4) İsteğe bağlı yerel taramayı çalıştır
 
 Node.js 20 veya üzeri gerekir:
 
