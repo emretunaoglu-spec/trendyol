@@ -230,24 +230,96 @@ function collectProductIds(root) {
 }
 function extractDetailProofs(root) {
   const out = [], seen = new Set();
-  const wanted = /basketcount|favoritecount|favouritecount|bookmarkcount|ordercount|salescount|soldcount|pageviewcount|viewcount|impressioncount/i;
-  const flatten = (node, prefix) => {
-    if (node === null || node === undefined) return;
-    if (typeof node !== 'object') { if (wanted.test(prefix)) out.push({key:prefix,value:String(node),description:String(node)}); return; }
-    if (Array.isArray(node)) { node.forEach((v,i)=>flatten(v,prefix+'['+i+']')); return; }
-    Object.entries(node).forEach(([k,v])=>flatten(v,prefix?prefix+'.'+k:k));
+  const wanted = /(?:basket|favorite|favourite|bookmark|order|sales|sold|page[_-]?view|view|impression)[_-]?count/i;
+  const add = (key, value, description) => {
+    if (key === undefined || value === undefined || value === null || typeof value === 'object') return;
+    out.push({ key: String(key), value: String(value), description: String(description ?? value) });
   };
   const walk = node => {
     if (!node || typeof node !== 'object') return;
-    if (Array.isArray(node)) { node.forEach(walk); return; }
-    Object.entries(node).forEach(([k,v])=>{
-      if (/social.?proof/i.test(k)) flatten(v,'');
-      else if (wanted.test(k) && (typeof v !== 'object' || v === null)) flatten(v,k);
-      if (v && typeof v === 'object') walk(v);
-    });
+    if (Array.isArray(node)) {
+      for (const item of node) {
+        if (item && typeof item === 'object' && (item.key !== undefined || item.type !== undefined || item.name !== undefined)) {
+          const key = item.key ?? item.type ?? item.name;
+          const value = item.value ?? item.displayValue ?? item.countLabel ?? item.count;
+          if (value !== undefined) add(key, value, item.description ?? item.displayName ?? item.label ?? value);
+        }
+        walk(item);
+      }
+      return;
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (wanted.test(key) && (typeof value !== 'object' || value === null)) add(key, value, value);
+      if (value && typeof value === 'object') walk(value);
+    }
   };
   walk(root);
   return out.filter(p=>{const k=p.key+'|'+p.value;if(seen.has(k))return false;seen.add(k);return true;});
+}
+async function fetchSocialProofApi(ids) {
+  const byId = {}, errors = [], clients = ["PRODUCT_DETAIL", "WEB", "FAVORITES"];
+  const batches = [];
+  for (let i = 0; i < ids.length; i += 20) batches.push(ids.slice(i, i + 20));
+  for (const batch of batches) {
+    let batchDone = false;
+    for (const client of clients) {
+      try {
+        const api = new URL("https://apigw.trendyol.com/discovery-storefront-trproductgw-service/api/social-proof/");
+        api.searchParams.set("contentIds", batch.join(","));
+        api.searchParams.set("channelId", "1");
+        api.searchParams.set("client", client);
+        api.searchParams.set("storefrontId", "1");
+        api.searchParams.set("language", "tr");
+        api.searchParams.set("countryCode", "TR");
+        const response = await fetch(api.toString(), {
+          method: "GET", redirect: "follow", signal: AbortSignal.timeout(10000),
+          headers: {
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "Cookie": "countryCode=TR; language=tr; storefrontId=1",
+            "Origin": "https://www.trendyol.com", "Referer": "https://www.trendyol.com/",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+          }
+        });
+        const body = await response.text();
+        if (!response.ok) {
+          if (errors.length < 8) errors.push(client + " HTTP " + response.status);
+          continue;
+        }
+        let payload;
+        try { payload = JSON.parse(body); } catch (_) {
+          if (errors.length < 8) errors.push(client + " geçersiz JSON");
+          continue;
+        }
+        const walk = (node, inheritedId) => {
+          if (!node || typeof node !== "object") return;
+          if (Array.isArray(node)) { node.forEach(item => walk(item, inheritedId)); return; }
+          const id = String(node.contentId ?? node.productId ?? node.id ?? inheritedId ?? "");
+          if (id && batch.includes(id)) {
+            const proofs = extractDetailProofs(node);
+            if (proofs.length) byId[id] = [...(byId[id] || []), ...proofs];
+          }
+          for (const [key, value] of Object.entries(node)) {
+            if (/^\d{6,}$/.test(key) && batch.includes(key)) walk(value, key);
+            else if (value && typeof value === "object") walk(value, id || inheritedId);
+          }
+        };
+        walk(payload, "");
+        batchDone = true;
+        if (batch.some(id => byId[id]?.length)) break;
+      } catch (error) {
+        if (errors.length < 8) errors.push(client + " " + String(error).slice(0, 100));
+      }
+    }
+    if (!batchDone && errors.length === 0) errors.push("Sosyal kanıt servisi yanıt vermedi");
+  }
+  for (const id of Object.keys(byId)) {
+    const seen = new Set();
+    byId[id] = byId[id].filter(p => { const key = p.key + "|" + p.value; if (seen.has(key)) return false; seen.add(key); return true; });
+  }
+  const keys = {};
+  Object.values(byId).flat().forEach(p => { keys[p.key] = (keys[p.key] || 0) + 1; });
+  return { byId, diagnostics: { socialProofApi: "attempted", socialProofApiProducts: ids.length, socialProofApiProductsWithData: Object.keys(byId).length, socialProofApiKeys: keys, socialProofApiErrors: errors } };
 }
 async function fetchProductDetailProofs(ids) {
   const byId={}, errors=[], keys={}; let proofItems=0;
@@ -405,7 +477,7 @@ export default {
         }
         // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
-        const scanDiagnostics = { buildVersion: "v1.1.0-product-page-evidence", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
+        const scanDiagnostics = { buildVersion: "v1.2.0-social-proof-api-and-snake-case", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
           const page = await fetch(pageUrl, {
@@ -445,7 +517,11 @@ export default {
           parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || {}), searchJsonEvidence: inspectSocialEvidence(body) };
           const pageProducts = Array.isArray(parsed?.result?.products) ? parsed.result.products : [];
           parsed.scanDiagnostics.productPageEvidence = await inspectProductPageEvidence(pageProducts);
-          const detail = await fetchProductDetailProofs(collectProductIds(parsed));
+          const productIds = collectProductIds(parsed);
+          const social = await fetchSocialProofApi(productIds);
+          parsed.socialProofs = { ...(parsed.socialProofs || {}), ...social.byId };
+          parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), ...social.diagnostics };
+          const detail = await fetchProductDetailProofs(productIds);
           parsed.socialProofs = { ...(parsed.socialProofs || {}), ...detail.byId };
           parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), ...detail.diagnostics };
           enrichedBody = JSON.stringify(parsed);
