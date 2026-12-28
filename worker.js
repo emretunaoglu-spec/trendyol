@@ -90,8 +90,11 @@ function htmlText(value) {
   return decodeHtml(String(value || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 }
 function extractCardProofs(html) {
+  const source = String(html || "");
   const result = {};
-  const cards = String(html || "").match(/<a\b(?=[^>]*data-testid=["']product-card["'])[^>]*>[\s\S]*?<\/a>/gi) || [];
+  const cards = source.match(/<a\b(?=[^>]*data-testid=["']product-card["'])[^>]*>[\s\S]*?<\/a>/gi) || [];
+  let proofCount = 0;
+  const keys = {};
   for (const card of cards) {
     const opening = card.match(/^<a\b[^>]*>/i)?.[0] || "";
     const id = opening.match(/\bid=["'](\d+)["']/i)?.[1];
@@ -101,11 +104,11 @@ function extractCardProofs(html) {
     let match;
     while ((match = re.exec(card))) {
       const key = match[1], value = htmlText(match[2]);
-      if (value) proofs.push({ key, value, description: value });
+      if (value) { proofs.push({ key, value, description: value }); proofCount++; keys[key] = (keys[key] || 0) + 1; }
     }
     if (proofs.length) result[id] = proofs;
   }
-  return result;
+  return { byId: result, diagnostics: { htmlCards: cards.length, htmlCardsWithId: Object.keys(result).length, htmlProofItems: proofCount, htmlProofKeys: keys } };
 }
 export default {
   async fetch(request, env) {
@@ -167,8 +170,9 @@ export default {
             preview
           }, { status: 502, headers: { "Cache-Control": "no-store" } });
         }
-        // Enrich search results with social proof labels from public product cards.
+        // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
+        const scanDiagnostics = { htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "" };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
           const page = await fetch(pageUrl, {
@@ -181,16 +185,25 @@ export default {
               "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
             }
           });
-          if (page.ok && /html/i.test(page.headers.get("Content-Type") || "")) {
-            const htmlProofs = extractCardProofs(await page.text());
-            if (Object.keys(htmlProofs).length) {
-              const parsed = JSON.parse(body);
-              parsed.socialProofs = { ...(parsed.socialProofs || {}), ...htmlProofs };
-              enrichedBody = JSON.stringify(parsed);
-            }
+          scanDiagnostics.htmlHttpStatus = page.status;
+          scanDiagnostics.htmlContentType = page.headers.get("Content-Type") || "";
+          if (page.ok && /html/i.test(scanDiagnostics.htmlContentType)) {
+            const extracted = extractCardProofs(await page.text());
+            Object.assign(scanDiagnostics, extracted.diagnostics);
+            scanDiagnostics.htmlFetch = "ok";
+            const parsed = JSON.parse(body);
+            parsed.socialProofs = { ...(parsed.socialProofs || {}), ...extracted.byId };
+            parsed.scanDiagnostics = scanDiagnostics;
+            enrichedBody = JSON.stringify(parsed);
+          } else {
+            scanDiagnostics.htmlFetch = "unexpected_response";
           }
-        } catch (_) {
-          // Optional enrichment never breaks the primary product search.
+        } catch (error) {
+          scanDiagnostics.htmlFetch = "failed";
+          scanDiagnostics.htmlError = String(error).slice(0, 180);
+        }
+        if (scanDiagnostics.htmlFetch !== "ok") {
+          try { const parsed = JSON.parse(enrichedBody); parsed.scanDiagnostics = scanDiagnostics; enrichedBody = JSON.stringify(parsed); } catch (_) {}
         }
         return new Response(enrichedBody, {
           status: upstream.status,
