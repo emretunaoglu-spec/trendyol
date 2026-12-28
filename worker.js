@@ -110,6 +110,22 @@ function extractCardProofs(html) {
   }
   return { byId: result, diagnostics: { htmlCards: cards.length, htmlCardsWithId: Object.keys(result).length, htmlProofItems: proofCount, htmlProofKeys: keys } };
 }
+function inspectSocialEvidence(source) {
+  const text = String(source || "");
+  const counts = {};
+  const re = /[A-Za-z_$][\\w$]*(?:social.?proof|basket|cart|order|favorite|favourite|bookmark|viewcount|pageview|impression)[\\w$.-]*/gi;
+  let match;
+  while ((match = re.exec(text))) {
+    const key = match[0].replace(/[^A-Za-z0-9_$.-]/g, "");
+    if (key.length < 4 || key.length > 90) continue;
+    counts[key] = (counts[key] || 0) + 1;
+  }
+  const states = [...new Set([...text.matchAll(/(?:window\\.)?([A-Za-z_$][\\w$]*(?:INITIAL_STATE|APP_STATE|PAGE_STATE|INITIAL_DATA|APP_DATA))[\\w$]*)/gi)].map(x => x[1]))].slice(0, 20);
+  return {
+    socialKeys: Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 35).map(([key,count]) => ({ key, count })),
+    stateNames: states
+  };
+}
 function collectProductIds(root) {
   const ids = new Set();
   const walk = node => {
@@ -223,7 +239,7 @@ export default {
         }
         // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
-        const scanDiagnostics = { htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "" };
+        const scanDiagnostics = { htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [] } };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
           const page = await fetch(pageUrl, {
@@ -258,7 +274,7 @@ export default {
         }
         try {
           const parsed = JSON.parse(enrichedBody);
-          const detail = await fetchProductDetailProofs(collectProductIds(parsed));
+          parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || {}), searchJsonEvidence: inspectSocialEvidence(body) };\n          const detail = await fetchProductDetailProofs(collectProductIds(parsed));
           parsed.socialProofs = { ...(parsed.socialProofs || {}), ...detail.byId };
           parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), ...detail.diagnostics };
           enrichedBody = JSON.stringify(parsed);
