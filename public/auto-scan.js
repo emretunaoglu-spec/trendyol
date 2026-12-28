@@ -18,7 +18,7 @@ function getProducts(root){
   if(id!==undefined&&name&&((n.price!==undefined)||n.url||n.productUrl||n.ratingScore)){
    const p=n.price&&typeof n.price==='object'?n.price:{};
    const rating=n.ratingScore?.averageRating??n.averageRating??n.rating??null;
-   const comments=n.ratingScore?.commentCount??n.commentCount??n.reviewCount??null;
+   const comments=n.ratingScore?.totalCount??n.ratingScore?.commentCount??n.commentCount??n.reviewCount??null;
    const localProofs=normalizeProofs(n.socialProofs??n.socialProof??n.badges);
    products.set(String(id),{id:String(id),name:String(name),url:n.url||n.productUrl||'',image:n.image||n.bigImage||(Array.isArray(n.images)?(n.images[0]?.url||n.images[0]):'')||'',price:num(p.current??p.discountedPrice??n.currentPrice??n.price),rating:num(rating),comments:num(comments),proofs:localProofs});
   }
@@ -48,7 +48,9 @@ function render(items){
   const sold3=proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i);
   const metric=(m)=>m?'<span title="'+esc(m.label||'Kaynak alan: '+m.value)+'">'+esc(m.value)+'</span>':'—';
   const href=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):'https://www.trendyol.com/p-'+encodeURIComponent(p.id);
-  return '<tr><td class="as-product">'+(p.image?'<img src="'+esc(p.image)+'" loading="lazy" alt="">':'')+'<div><a href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(p.name)+'</a><small>ID: '+esc(p.id)+'</small></div></td><td>'+fmt(p.price===null?null:p.price.toLocaleString('tr-TR')+' TL')+'</td><td>'+fmt(p.rating)+'</td><td>'+fmt(p.comments)+'</td><td>'+metric(cart3)+'</td><td>'+metric(views24)+'</td><td>'+metric(inBasket)+'</td><td>'+metric(fav)+'</td><td>'+metric(sold3)+'</td></tr>';
+  const ratingText=p.rating===null?'—':p.rating.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
+   const commentsText=p.comments===null?'—':p.comments.toLocaleString('tr-TR');
+   return '<tr><td class="as-product">'+(p.image?'<img src="'+esc(p.image)+'" loading="lazy" alt="">':'')+'<div><a href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(p.name)+'</a><small>ID: '+esc(p.id)+'</small></div></td><td>'+fmt(p.price===null?null:p.price.toLocaleString('tr-TR')+' TL')+'</td><td>'+fmt(ratingText)+'</td><td>'+fmt(commentsText)+'</td><td>'+metric(cart3)+'</td><td>'+metric(views24)+'</td><td>'+metric(inBasket)+'</td><td>'+metric(fav)+'</td><td>'+metric(sold3)+'</td></tr>';
  }).join(''):'<tr><td colspan="9" class="as-empty">Henüz tarama yapılmadı.</td></tr>';
  $('autoScanCount').textContent=items.length+' ürün';
 }
@@ -72,7 +74,9 @@ async function scan(){
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
   const filled={cart:0,fav:0,sold:0,inBasket:0};
   for(const p of items){if(proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount/i))filled.inBasket++;}
-  status.textContent=items.length+' ürün bulundu. Sepet 3 gün: '+filled.cart+' · Favori: '+filled.fav+' · Satış 3 gün: '+filled.sold+' · Sepette: '+filled.inBasket+'. Görüntüleme 24 saat için kaynakta doğrulanmış alan bulunamadı; tahmin gösterilmiyor.';
+  const diag=data.scanDiagnostics||{};
+   const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.';
+   status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+'. Görüntüleme 24 saat için doğrulanmış alan bulunamadı.'+htmlInfo;
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
 }
