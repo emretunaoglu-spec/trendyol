@@ -298,16 +298,31 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 @media(max-width:760px){#opportunityPanel .pm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-audit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-table{min-width:850px}}
 
 
-/* Fırsat Bulucu — consistent centered table alignment */
-#opportunityPanel .pm-table{table-layout:fixed!important;width:100%!important;min-width:1120px}
-#opportunityPanel .pm-table th,#opportunityPanel .pm-table td{text-align:center!important;vertical-align:middle!important}
-#opportunityPanel .pm-table td.pm-title{text-align:center!important}
-#opportunityPanel .pm-product-cell{justify-content:center!important}
-#opportunityPanel .pm-product-copy{text-align:center!important}
-#opportunityPanel .pm-product-copy a{margin-left:auto;margin-right:auto;text-align:center!important}
-#opportunityPanel .pm-product-copy small{text-align:center!important}
-#opportunityPanel .pm-table td.pm-comment{text-align:center!important}
-#opportunityPanel .pm-table td.pm-score-cell{text-align:center!important}
+/* Fırsat Bulucu — hizalı ve dengeli sonuç tablosu */
+#opportunityPanel .pm-table{table-layout:fixed!important;width:100%!important;min-width:1342px}
+#opportunityPanel .pm-table th,
+#opportunityPanel .pm-table td{box-sizing:border-box;text-align:center!important;vertical-align:middle!important}
+#opportunityPanel .pm-table th{white-space:normal!important;line-height:1.35;padding:12px 7px!important}
+#opportunityPanel .pm-table th:nth-child(1),#opportunityPanel .pm-table td:nth-child(1){width:42px}
+#opportunityPanel .pm-table th:nth-child(2),#opportunityPanel .pm-table td:nth-child(2){width:260px}
+#opportunityPanel .pm-table th:nth-child(3),#opportunityPanel .pm-table td:nth-child(3){width:95px}
+#opportunityPanel .pm-table th:nth-child(4),#opportunityPanel .pm-table td:nth-child(4){width:110px}
+#opportunityPanel .pm-table th:nth-child(5),#opportunityPanel .pm-table td:nth-child(5){width:85px}
+#opportunityPanel .pm-table th:nth-child(6),#opportunityPanel .pm-table td:nth-child(6){width:95px}
+#opportunityPanel .pm-table th:nth-child(7),#opportunityPanel .pm-table td:nth-child(7){width:95px}
+#opportunityPanel .pm-table th:nth-child(8),#opportunityPanel .pm-table td:nth-child(8){width:100px}
+#opportunityPanel .pm-table th:nth-child(9),#opportunityPanel .pm-table td:nth-child(9){width:85px}
+#opportunityPanel .pm-table th:nth-child(10),#opportunityPanel .pm-table td:nth-child(10){width:95px}
+#opportunityPanel .pm-table th:nth-child(11),#opportunityPanel .pm-table td:nth-child(11){width:280px}
+#opportunityPanel .pm-table td.pm-title{white-space:normal!important;text-align:center!important}
+#opportunityPanel .pm-product-cell{justify-content:center!important;min-width:0!important}
+#opportunityPanel .pm-product-copy{min-width:0;text-align:center!important}
+#opportunityPanel .pm-product-copy a{max-width:185px!important;margin:0 auto!important;white-space:normal!important;overflow-wrap:anywhere;text-align:center!important}
+#opportunityPanel .pm-product-copy small{text-align:center!important;white-space:normal!important}
+#opportunityPanel .pm-table td.pm-comment{min-width:0!important;max-width:none!important;white-space:normal!important;text-align:center!important;line-height:1.45}
+#opportunityPanel .pm-table td.n,#opportunityPanel .pm-table td.pm-score-cell{text-align:center!important}
+#opportunityPanel .pm-score-pill{margin:0 auto}
+@media(max-width:760px){#opportunityPanel .pm-table{min-width:1342px!important}}
 
 </style>
 </head>
