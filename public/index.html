@@ -259,6 +259,9 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 @media(max-width:760px){.module-hero,.pm-hero{padding:19px 17px!important;margin-bottom:14px!important}.module-hero h2,.pm-hero h2{font-size:22px!important}}
 
 
+/* Fırsat Bulucu açıkken Excel modülünün tanıtım başlığını gizle */
+body:has(#opportunityPanel:not([hidden])) #excelModuleHero{display:none!important}
+
 /* Fırsat Bulucu sonuç alanı — sade ET analiz görünümü */
 #opportunityPanel .pm-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
 #opportunityPanel .pm-kpi{background:#fff;border:1px solid #e8ecf1;border-radius:11px;padding:13px 15px}
@@ -351,7 +354,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  </div>
  <div class="profit-disclaimer">Bu hesaplama girilen oranlara dayalı tahmindir. KDV, iade, reklam, paketleme, fatura ve kategoriye özel ek kesintiler dahil olmayabilir. Kesin mutabakat için Trendyol hakediş raporunu esas al.</div>
 </section>
-<div class="module-hero"><div class="module-eyebrow">ET · PRODUCT OPERATIONS</div><h2>Excel Hazırlayıcı</h2><p>Ürün verilerini düzenle, model kodlarını eşleştir ve Trendyol’a yüklemeye hazır Excel dosyanı oluştur.</p></div>
+<div class="module-hero" id="excelModuleHero"><div class="module-eyebrow">ET · PRODUCT OPERATIONS</div><h2>Excel Hazırlayıcı</h2><p>Ürün verilerini düzenle, model kodlarını eşleştir ve Trendyol’a yüklemeye hazır Excel dosyanı oluştur.</p></div>
 <section class="panel"><h2>1. Excel dosyalarını yükle</h2><div class="grid">
 <div class="field"><label for="source">Korayspor kaynak Excel’i</label><input class="file" id="source" type="file" accept=".xlsx,.xls"><span class="hint">Ürünlerin bulunduğu Excel dosyası.</span></div>
 <div class="field"><label for="template">Trendyol kategori Excel şablonu</label><input class="file" id="template" type="file" accept=".xlsx,.xls"><span class="hint">Trendyol’dan indirdiğin boş şablon.</span></div>
