@@ -290,7 +290,8 @@ export default {
         }
         try {
           const parsed = JSON.parse(enrichedBody);
-          parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || {}), searchJsonEvidence: inspectSocialEvidence(body) };\n          const detail = await fetchProductDetailProofs(collectProductIds(parsed));
+          parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || {}), searchJsonEvidence: inspectSocialEvidence(body) };
+          const detail = await fetchProductDetailProofs(collectProductIds(parsed));
           parsed.socialProofs = { ...(parsed.socialProofs || {}), ...detail.byId };
           parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), ...detail.diagnostics };
           enrichedBody = JSON.stringify(parsed);
