@@ -257,6 +257,68 @@ export default {
       }});
     }
     if (!(await validSession(request, secret))) return loginPage();
+    if (url.pathname === "/_api/social-probe") {
+      if (request.method !== "GET") {
+        return Response.json({ error: "Yalnızca GET isteği desteklenir." }, { status: 405, headers: { "Cache-Control": "no-store" } });
+      }
+      const allowedIds = new Set(["1262998089", "1149285364", "1149285073"]);
+      const requestedIds = (url.searchParams.get("ids") || "1262998089,1149285364,1149285073")
+        .split(",").map(id => id.trim()).filter(Boolean);
+      if (!requestedIds.length || requestedIds.length > 3 || requestedIds.some(id => !allowedIds.has(id)) || new Set(requestedIds).size !== requestedIds.length) {
+        return Response.json({ error: "Yalnızca izin verilen üç ürün ID'si, en fazla birer kez sorgulanabilir.", allowedIds: [...allowedIds] }, { status: 400, headers: { "Cache-Control": "no-store" } });
+      }
+      const requestedClient = (url.searchParams.get("client") || "FAVORITES").toUpperCase();
+      const allowedClients = new Set(["FAVORITES", "PRODUCT_DETAIL", "WEB"]);
+      if (!allowedClients.has(requestedClient)) {
+        return Response.json({ error: "Desteklenmeyen client değeri.", allowedClients: [...allowedClients] }, { status: 400, headers: { "Cache-Control": "no-store" } });
+      }
+      const api = new URL("https://apigw.trendyol.com/discovery-storefront-trproductgw-service/api/social-proof/");
+      api.searchParams.set("contentIds", requestedIds.join(","));
+      api.searchParams.set("channelId", "1");
+      api.searchParams.set("client", requestedClient);
+      api.searchParams.set("storefrontId", "1");
+      api.searchParams.set("language", "tr");
+      api.searchParams.set("countryCode", "TR");
+      try {
+        const upstream = await fetch(api.toString(), {
+          method: "GET",
+          redirect: "follow",
+          signal: AbortSignal.timeout(10000),
+          headers: {
+            "Accept": "application/json, text/plain, */*",
+            "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+            "Cookie": "countryCode=TR; language=tr; storefrontId=1",
+            "Origin": "https://www.trendyol.com",
+            "Referer": "https://www.trendyol.com/",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+          }
+        });
+        const body = await upstream.text();
+        let parsed = null;
+        let isJson = false;
+        try { parsed = JSON.parse(body); isJson = true; } catch (_) {}
+        return Response.json({
+          probe: "social-proof",
+          upstreamStatus: upstream.status,
+          upstreamOk: upstream.ok,
+          contentType: upstream.headers.get("Content-Type") || "",
+          clientUsed: requestedClient,
+          productIds: requestedIds,
+          responseLength: body.length,
+          isJson,
+          response: isJson ? parsed : undefined,
+          preview: isJson ? undefined : body.slice(0, 5000)
+        }, { status: 200, headers: { "Cache-Control": "no-store" } });
+      } catch (error) {
+        return Response.json({
+          probe: "social-proof",
+          productIds: requestedIds,
+          clientUsed: requestedClient,
+          error: "Trendyol sosyal kanıt servisine istek gönderilemedi.",
+          detail: String(error).slice(0, 240)
+        }, { status: 502, headers: { "Cache-Control": "no-store" } });
+      }
+    }
     if (url.pathname === "/_api/trendyol-search" && request.method === "GET") {
       const q = (url.searchParams.get("q") || "").trim();
       const category = (url.searchParams.get("category") || "").trim();
