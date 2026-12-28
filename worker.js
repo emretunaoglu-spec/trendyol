@@ -401,6 +401,52 @@ function snapshotMetrics(rows) {
   }
   return result;
 }
+async function captureSearchSnapshots(db, parsed) {
+  if (!db) return { saved: 0, reason: "D1 DB binding yok" };
+  const products = Array.isArray(parsed?.result?.products) ? parsed.result.products : [];
+  if (!products.length) return { saved: 0, reason: "Arama yanıtında ürün listesi yok" };
+  const statements = [];
+  const readFavorite = product => {
+    let found = null;
+    const inspect = node => {
+      if (!node || typeof node !== "object" || found !== null) return;
+      if (Array.isArray(node)) {
+        for (const item of node) inspect(item);
+        return;
+      }
+      const key = String(node.key ?? node.type ?? node.name ?? "");
+      if (/^(favoriteCount|favouriteCount|bookmarkCount|favorite_count|favourite_count)$/i.test(key)) {
+        const value = node.value ?? node.displayValue ?? node.countLabel ?? node.count;
+        if (value !== undefined && value !== null && typeof value !== "object") { found = String(value); return; }
+      }
+      for (const [k,v] of Object.entries(node)) {
+        if (/^(favoriteCount|favouriteCount|bookmarkCount|favorite_count|favourite_count|favoritesCount|favouritesCount)$/i.test(k) && v !== null && typeof v !== "object") { found = String(v); return; }
+      }
+      for (const value of Object.values(node)) inspect(value);
+    };
+    inspect(product.socialProof);
+    if (found === null) inspect(product);
+    return found;
+  };
+  for (const p of products) {
+    const id = String(p.id ?? p.contentId ?? p.productId ?? "").trim();
+    if (!/^\\d{6,}$/.test(id)) continue;
+    const favorite = parseFavoriteRaw(readFavorite(p));
+    const rating = p.ratingScore || p.rating || {};
+    const price = p.price && typeof p.price === "object" ? p.price : {};
+    const reviewRaw = rating.totalCount ?? rating.commentCount ?? p.commentCount ?? p.reviewCount;
+    const priceRaw = price.current ?? price.discountedPrice ?? p.currentPrice ?? (typeof p.price === "number" ? p.price : null);
+    const review = reviewRaw === null || reviewRaw === undefined || reviewRaw === "" ? null : Number(reviewRaw);
+    const priceNum = priceRaw === null || priceRaw === undefined || priceRaw === "" ? null : Number(priceRaw);
+    const soldOut = p.isSoldOut === true || p.inStock === false || p.available === false;
+    statements.push(db.prepare("INSERT INTO product_snapshots (product_id,captured_at,favorite_raw,favorite_num,review_count,price_num,is_sold_out) VALUES (?,?,?,?,?,?,?)")
+      .bind(id,new Date().toISOString(),favorite.raw,favorite.num,Number.isFinite(review)?Math.max(0,Math.trunc(review)):null,Number.isFinite(priceNum)?priceNum:null,soldOut?1:0));
+  }
+  if (!statements.length) return { saved: 0, reason: "Geçerli ürün ID'si bulunamadı" };
+  for (let i=0;i<statements.length;i+=40) await db.batch(statements.slice(i,i+40));
+  return { saved: statements.length, reason: null };
+}
+
 async function readSnapshotMetrics(db, ids) {
   if (!db) throw new Error("D1 veritabanı bağlantısı (DB) henüz yapılandırılmadı.");
   if (!ids.length) return {};
@@ -629,13 +675,17 @@ export default {
         }
         } else {
           const parsed = JSON.parse(body);
+          let snapshotCapture = { saved: 0, reason: "D1 kaydı yapılamadı" };
+          try { snapshotCapture = await captureSearchSnapshots(env.DB, parsed); }
+          catch (captureError) { snapshotCapture = { saved: 0, reason: String(captureError).slice(0, 160) }; }
           parsed.scanDiagnostics = {
-            buildVersion: "v1.3.1-d1-diagnostics-honest",
+            buildVersion: "v1.3.2-auto-snapshot",
             detailFetch: "disabled",
             socialProofApi: "disabled",
             htmlFetch: "disabled",
             searchJsonInspection: "disabled",
-            diagnosticsNote: "HTML, ürün detayı ve sosyal kanıt incelemeleri bu sürümde bilerek kapalıdır. Bu nedenle bu alanlar için veri bulunamadı sonucu çıkarılamaz."
+            snapshotCapture,
+            diagnosticsNote: "Her aramada ürün geçmişi otomatik olarak D1'e kaydedilir. HTML, ürün detayı ve sosyal kanıt incelemeleri kapalıdır."
           };
           enrichedBody = JSON.stringify(parsed);
         }
