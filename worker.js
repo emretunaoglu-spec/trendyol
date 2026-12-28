@@ -403,34 +403,47 @@ function snapshotMetrics(rows) {
 }
 async function captureSearchSnapshots(db, parsed) {
   if (!db) return { saved: 0, reason: "D1 DB binding yok" };
-  const products = Array.isArray(parsed?.result?.products) ? parsed.result.products : [];
-  if (!products.length) return { saved: 0, reason: "Arama yanıtında ürün listesi yok" };
+  // Match the same recursive product discovery used by public/auto-scan.js.
+  // Trendyol does not guarantee that products live at result.products.
+  const found = new Map();
+  const sharedProofs = {};
+  const walk = node => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { for (const item of node) walk(item); return; }
+    const shared = node.socialProofs ?? node.data?.socialProofs;
+    if (shared && typeof shared === "object" && !Array.isArray(shared)) Object.assign(sharedProofs, shared);
+    const id = node.id ?? node.productId ?? node.contentId;
+    const name = node.name ?? node.title;
+    if (id !== undefined && name && (node.price !== undefined || node.url || node.productUrl || node.ratingScore)) {
+      const key = String(id);
+      if (/^\\d{6,}$/.test(key)) found.set(key, node);
+    }
+    for (const value of Object.values(node)) if (value && typeof value === "object") walk(value);
+  };
+  walk(parsed);
   const statements = [];
   const readFavorite = product => {
-    let found = null;
+    let foundValue = null;
     const inspect = node => {
-      if (!node || typeof node !== "object" || found !== null) return;
-      if (Array.isArray(node)) {
-        for (const item of node) inspect(item);
-        return;
-      }
+      if (!node || typeof node !== "object" || foundValue !== null) return;
+      if (Array.isArray(node)) { for (const item of node) inspect(item); return; }
       const key = String(node.key ?? node.type ?? node.name ?? "");
-      if (/^(favoriteCount|favouriteCount|bookmarkCount|favorite_count|favourite_count)$/i.test(key)) {
+      if (/^(favoriteCount|favoriteCountLabel|favouriteCount|favouriteCountLabel|bookmarkCount)$/i.test(key)) {
         const value = node.value ?? node.displayValue ?? node.countLabel ?? node.count;
-        if (value !== undefined && value !== null && typeof value !== "object") { found = String(value); return; }
+        if (value !== undefined && value !== null && typeof value !== "object") { foundValue = String(value); return; }
       }
-      for (const [k,v] of Object.entries(node)) {
-        if (/^(favoriteCount|favouriteCount|bookmarkCount|favorite_count|favourite_count|favoritesCount|favouritesCount)$/i.test(k) && v !== null && typeof v !== "object") { found = String(v); return; }
+      for (const [keyName, value] of Object.entries(node)) {
+        if (/^(favoriteCount|favoriteCountLabel|favouriteCount|favouriteCountLabel|bookmarkCount)$/i.test(keyName) && value !== null && typeof value !== "object") { foundValue = String(value); return; }
       }
       for (const value of Object.values(node)) inspect(value);
     };
     inspect(product.socialProof);
-    if (found === null) inspect(product);
-    return found;
+    if (foundValue === null) inspect(product.socialProofs);
+    if (foundValue === null) inspect(sharedProofs[String(product.id ?? product.productId ?? product.contentId)]);
+    if (foundValue === null) inspect(product);
+    return foundValue;
   };
-  for (const p of products) {
-    const id = String(p.id ?? p.contentId ?? p.productId ?? "").trim();
-    if (!/^\d{6,}$/.test(id)) continue;
+  for (const [id, p] of found) {
     const favorite = parseFavoriteRaw(readFavorite(p));
     const rating = p.ratingScore || p.rating || {};
     const price = p.price && typeof p.price === "object" ? p.price : {};
@@ -442,7 +455,7 @@ async function captureSearchSnapshots(db, parsed) {
     statements.push(db.prepare("INSERT INTO product_snapshots (product_id,captured_at,favorite_raw,favorite_num,review_count,price_num,is_sold_out) VALUES (?,?,?,?,?,?,?)")
       .bind(id,new Date().toISOString(),favorite.raw,favorite.num,Number.isFinite(review)?Math.max(0,Math.trunc(review)):null,Number.isFinite(priceNum)?priceNum:null,soldOut?1:0));
   }
-  if (!statements.length) return { saved: 0, reason: "Geçerli ürün ID'si bulunamadı" };
+  if (!statements.length) return { saved: 0, reason: "Arayüzün bulduğu ürün yapısı sunucu tarafında eşleştirilemedi" };
   for (let i=0;i<statements.length;i+=40) await db.batch(statements.slice(i,i+40));
   return { saved: statements.length, reason: null };
 }
