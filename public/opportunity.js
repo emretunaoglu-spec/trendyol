@@ -294,6 +294,7 @@ function init(){
   legacy.forEach(p=>p.hidden=target!=='legacy');
   $('opportunityPanel').hidden=target!=='opportunity';
   $('profitPanel').hidden=target!=='profit';
+  const excelHero=$('excelModuleHero');if(excelHero)excelHero.hidden=target!=='legacy';
   $('mainHeading').textContent=headings[target][0];
   $('mainSubheading').textContent=headings[target][1];
   window.scrollTo({top:0,behavior:'smooth'});
