@@ -128,7 +128,14 @@ function inspectSocialEvidence(source) {
     const id=node.id??node.productId??node.contentId;
     const name=node.name??node.title;
     if(id!==undefined&&name&&(node.price!==undefined||node.url||node.productUrl||node.ratingScore)){
-      const shape={path,id:String(id),name:String(name).slice(0,100),keys:Object.keys(node),nested:{}};
+      const rawFields={};
+      for(const key of ["socialProof","stamps","badges","simplifiedBadges","stripBadge","tagDetails"]){
+        if(Object.prototype.hasOwnProperty.call(node,key)){
+          try { rawFields[key]=JSON.stringify(node[key]).slice(0,1800); }
+          catch (_) { rawFields[key]=String(node[key]).slice(0,1800); }
+        }
+      }
+      const shape={path,id:String(id),name:String(name).slice(0,100),keys:Object.keys(node),nested:{},rawFields};
       for(const [key,value] of Object.entries(node)){
         if(value&&typeof value==="object"&&!Array.isArray(value))shape.nested[key]=Object.keys(value).slice(0,45);
         else if(Array.isArray(value)&&value.length&&value[0]&&typeof value[0]==="object")shape.nested[key+"[]"]=Object.keys(value[0]).slice(0,35);
