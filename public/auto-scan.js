@@ -97,18 +97,26 @@ function proofValue(proofs,kind){
 function render(items){
  const body=$('autoScanBody');if(!body)return;
  body.innerHTML=items.length?items.map(p=>{
-  const cart3=proofValue(p.proofs,'cart3');
-  const views24=proofValue(p.proofs,'views24');
-  const inBasket=proofValue(p.proofs,'inBasket');
   const fav=proofValue(p.proofs,'favorite');
-  const sold3=proofValue(p.proofs,'sold3');
-  const metric=(m)=>m?'<span title="'+esc(m.label||'Kaynak alan: '+m.value)+'">'+esc(m.value)+'</span>':'—';
+  const snap=p.snapshot||{};
+  const favorite=fav?.value||snap.current?.favorite_raw||'—';
+  const metric=value=>'<span>'+esc(value??'Geçmiş birikiyor')+'</span>';
   const href=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):'https://www.trendyol.com/p-'+encodeURIComponent(p.id);
   const ratingText=p.rating===null?'—':p.rating.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
-   const commentsText=p.comments===null?'—':p.comments.toLocaleString('tr-TR');
-   return '<tr><td class="as-product">'+(p.image?'<img src="'+esc(p.image)+'" loading="lazy" alt="">':'')+'<div><a href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(p.name)+'</a><small>ID: '+esc(p.id)+'</small></div></td><td>'+fmt(p.price===null?null:p.price.toLocaleString('tr-TR')+' TL')+'</td><td>'+fmt(ratingText)+'</td><td>'+fmt(commentsText)+'</td><td>'+metric(cart3)+'</td><td>'+metric(views24)+'</td><td>'+metric(inBasket)+'</td><td>'+metric(fav)+'</td><td>'+metric(sold3)+'</td></tr>';
- }).join(''):'<tr><td colspan="9" class="as-empty">Henüz tarama yapılmadı.</td></tr>';
+  const commentsText=p.comments===null?'—':p.comments.toLocaleString('tr-TR');
+  return '<tr><td class="as-product">'+(p.image?'<img src="'+esc(p.image)+'" loading="lazy" alt="">':'')+'<div><a href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(p.name)+'</a><small>ID: '+esc(p.id)+'</small></div></td><td>'+fmt(p.price===null?null:p.price.toLocaleString('tr-TR')+' TL')+'</td><td>'+fmt(ratingText)+'</td><td>'+fmt(commentsText)+'</td><td>'+esc(favorite)+'</td><td>'+metric(snap.favorite_change)+'</td><td>'+metric(snap.review_change)+'</td><td>'+metric(snap.price_change)+'</td></tr>';
+ }).join(''):'<tr><td colspan="8" class="as-empty">Henüz tarama yapılmadı.</td></tr>';
  $('autoScanCount').textContent=items.length+' ürün';
+}
+async function fetchSnapshotMetrics(items){
+ const ids=items.map(p=>p.id).filter(Boolean);
+ if(!ids.length)return {};
+ try{
+  const response=await fetch('/_api/snapshots?ids='+encodeURIComponent(ids.join(',')),{credentials:'same-origin',headers:{Accept:'application/json'}});
+  if(!response.ok)return {};
+  const data=await response.json();
+  return data.metrics||{};
+ }catch(_){return {}}
 }
 async function scan(){
  const input=$('autoScanUrl'),status=$('autoScanStatus'),btn=$('autoScanStart');
