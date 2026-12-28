@@ -3,6 +3,42 @@ const $=id=>document.getElementById(id);
 const fmt=v=>v===null||v===undefined||v===''?'—':String(v);
 const num=v=>{if(v===null||v===undefined)return null;if(typeof v==='number')return v;const s=String(v).trim().replace(/[^0-9.,]/g,'');if(!s)return null;let x=s;if(x.includes(',')&&x.includes('.'))x=x.lastIndexOf(',')>x.lastIndexOf('.')?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');else if(x.includes(','))x=x.replace(',','.');const n=Number(x);return Number.isFinite(n)?n:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMPORT_KEY='etAutoScanImportedProofs';
+const PRODUCTS_KEY='etAutoScanLastProducts';
+const APP_URL='https://trendyol.emretunaoglu.workers.dev/';
+function readImported(){try{return JSON.parse(localStorage.getItem(IMPORT_KEY)||'{}')}catch{return {}}}
+function mergeImported(items){
+ const imported=readImported();
+ return items.map(p=>({...p,proofs:[...(p.proofs||[]),...(imported[p.id]||[])].filter((x,i,a)=>a.findIndex(y=>String(y.key)===String(x.key)&&String(y.value)===String(x.value))===i)}));
+}
+function acceptBookmarkletImport(){
+ const hash=location.hash;
+ if(!hash.startsWith('#tyimport='))return;
+ try{
+  const payload=JSON.parse(decodeURIComponent(hash.slice(10)));
+  const rows=Array.isArray(payload)?payload:(Array.isArray(payload.items)?payload.items:Object.values(payload));
+  const imported=readImported();let count=0;
+  for(const row of rows){
+   const id=String(row.id||'').match(/\\d{6,}/)?.[0];if(!id)continue;
+   const proofs=[];
+   if(row.cart3)proofs.push({key:'basketCountLabel',value:String(row.cart3),description:'Trendyol sayfasında görünen 3 gün sepet metni'});
+   if(row.views24)proofs.push({key:'viewCountLabel',value:String(row.views24),description:'Trendyol sayfasında görünen 24 saat görüntülenme metni'});
+   if(row.sold3)proofs.push({key:'orderCountLabel',value:String(row.sold3),description:'Trendyol sayfasında görünen 3 gün satış metni'});
+   if(!proofs.length)continue;
+   imported[id]=[...(imported[id]||[]),...proofs].filter((x,i,a)=>a.findIndex(y=>y.key===x.key&&y.value===x.value)===i);
+   count++;
+  }
+  localStorage.setItem(IMPORT_KEY,JSON.stringify(imported));
+  const last=JSON.parse(localStorage.getItem(PRODUCTS_KEY)||'[]');
+  if(last.length)render(mergeImported(last));
+  const status=$('autoScanStatus');if(status)status.textContent=count+' ürün için Trendyol sayfasından veri alındı. Son tarama tablosuyla eşleştirmek için aynı aramayı yeniden tarayabilirsin.';
+ }catch(e){const status=$('autoScanStatus');if(status)status.textContent='Yer imi verisi okunamadı: '+(e.message||e);}
+ history.replaceState(null,'',location.pathname+location.search);
+}
+function buildBookmarklet(){
+ const scraper=`(()=>{const N='(\\\\d[\\\\d.,]*(?:\\\\s*(?:B|Bin|K|M|Mn))?\\\\+?)';const patterns={cart3:new RegExp('(?:son\\\\s*)?3\\\\s*g[uü]nde\\\\s*'+N+'\\\\s*(?:kişi|kullanıcı)?[^.!?]{0,55}?(?:sepete|sepetine)\\\\s*ekledi','i'),views24:new RegExp('(?:popüler ürün[^.!?]*[.!?]\\\\s*)?(?:son\\\\s*)?24\\\\s*saatte\\\\s*'+N+'\\\\s*(?:kişi|kullanıcı)?[^.!?]{0,45}?(?:görüntüledi|inceledi)','i'),sold3:new RegExp('(?:son\\\\s*)?3\\\\s*g[uü]nde\\\\s*'+N+'\\\\s*(?:adet\\\\s*)?(?:ürün\\\\s*)?satıldı','i')};const found={};const add=(id,name,text,url)=>{if(!id||!text)return;const row={id,name:(name||'').trim().slice(0,100),url};for(const k of Object.keys(patterns)){const m=text.replace(/\\\\s+/g,' ').match(patterns[k]);if(m)row[k]=m[1].trim()}if(row.cart3||row.views24||row.sold3)found[id]={...(found[id]||{}),...row}};const links=[...document.querySelectorAll('a[href*="-p-"]')];for(const a of links){const m=a.href.match(/-p-(\\\\d{6,})/);if(!m)continue;const text=(a.innerText||a.textContent||'').trim();if(text.length<5||text.length>1800)continue;add(m[1],a.querySelector('img')?.alt||text.split('\\\\n')[0],text,a.href)}const pm=location.href.match(/-p-(\\\\d{6,})/);if(pm)add(pm[1],document.querySelector('h1')?.innerText||'',document.body?.innerText||'',location.href);const rows=Object.values(found);if(!rows.length){alert('Bu sayfada 3 gün sepet, 24 saat görüntülenme veya 3 gün satış metni bulunamadı. Ürün kartlarının/yazıların yüklenmesini bekleyip tekrar dene.');return}const target=${JSON.stringify(APP_URL)}+'#tyimport='+encodeURIComponent(JSON.stringify(rows));window.open(target,'_blank','noopener');alert(rows.length+' ürün için görünen metin ET Seller Intelligence\'a aktarılıyor. Açılan sekmede Otomatik Tarama bölümünü kullan.');})();`;
+ return 'javascript:'+encodeURIComponent(scraper);
+}
 function normalizeProofs(value){
  if(!value)return [];
  if(Array.isArray(value))return value.map(x=>typeof x==='string'?{key:x,value:x}:x).filter(Boolean);
@@ -92,7 +128,8 @@ async function scan(){
   const response=await fetch(endpoint,{credentials:'same-origin',headers:{Accept:'application/json'}});
   const rawBody=await response.text();let data;try{data=JSON.parse(rawBody)}catch{throw new Error('Sunucu geçerli JSON yanıtı döndürmedi (HTTP '+response.status+').')}
   if(!response.ok){const diagnostic=['HTTP '+response.status,data.error||data.detail||'Trendyol erişimi başarısız',data.upstreamStatus?'Trendyol yanıt kodu: '+data.upstreamStatus:'',data.contentType?'Yanıt türü: '+data.contentType:'',data.preview?'Yanıt önizlemesi: '+data.preview:''].filter(Boolean).join(' · ');throw new Error(diagnostic);}
-  const items=getProducts(data);if(!items.length)throw new Error('Yanıt geldi ancak ürün listesi tanınamadı. Kaynak yanıtın yapısını incelememiz gerekiyor.');
+  let items=getProducts(data);if(!items.length)throw new Error('Yanıt geldi ancak ürün listesi tanınamadı. Kaynak yanıtın yapısını incelememiz gerekiyor.');
+  items=mergeImported(items);try{localStorage.setItem(PRODUCTS_KEY,JSON.stringify(items));}catch(_){}
   render(items);
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
   const filled={cart:0,views:0,fav:0,sold:0,inBasket:0};
@@ -113,6 +150,6 @@ async function scan(){
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
 }
-function init(){if(!$('autoScanStart'))return;$('autoScanStart').addEventListener('click',scan);$('autoScanUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scan()}})}
+function init(){if(!$('autoScanStart'))return;$('autoScanStart').addEventListener('click',scan);$('autoScanUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scan()}});const link=$('tyBookmarklet');if(link)link.href=buildBookmarklet();acceptBookmarkletImport();}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
