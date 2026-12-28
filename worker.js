@@ -121,6 +121,22 @@ function inspectSocialEvidence(source) {
   let parsed=null;
   try { parsed=JSON.parse(raw); } catch (_) {}
   const paths={}, samples={};
+  let firstProductSchema=null;
+  const findProduct=(node,path,depth)=>{
+    if(!node||typeof node!=="object"||depth>18||firstProductSchema)return;
+    if(Array.isArray(node)){for(let i=0;i<Math.min(node.length,250);i++)findProduct(node[i],path+"["+i+"]",depth+1);return;}
+    const id=node.id??node.productId??node.contentId;
+    const name=node.name??node.title;
+    if(id!==undefined&&name&&(node.price!==undefined||node.url||node.productUrl||node.ratingScore)){
+      const shape={path,id:String(id),name:String(name).slice(0,100),keys:Object.keys(node),nested:{}};
+      for(const [key,value] of Object.entries(node)){
+        if(value&&typeof value==="object"&&!Array.isArray(value))shape.nested[key]=Object.keys(value).slice(0,45);
+        else if(Array.isArray(value)&&value.length&&value[0]&&typeof value[0]==="object")shape.nested[key+"[]"]=Object.keys(value[0]).slice(0,35);
+      }
+      firstProductSchema=shape;return;
+    }
+    for(const [key,value] of Object.entries(node))if(value&&typeof value==="object")findProduct(value,path?path+"."+key:key,depth+1);
+  };
   const walk=(node,path,depth)=>{
     if(!node||typeof node!=="object"||depth>18)return;
     if(Array.isArray(node)){node.slice(0,250).forEach((v,i)=>walk(v,path+"["+i+"]",depth+1));return;}
@@ -133,11 +149,11 @@ function inspectSocialEvidence(source) {
       if(value&&typeof value==="object")walk(value,next,depth+1);
     }
   };
-  if(parsed)walk(parsed,"",0);
+  if(parsed){walk(parsed,"",0);findProduct(parsed,"",0);}
   return {
     socialKeys:Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,35).map(([key,count])=>({key,count})),
     stateNames:states,
-    jsonPaths:Object.entries(paths).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([path,count])=>({path,count,sample:samples[path]??""}))
+    jsonPaths:Object.entries(paths).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([path,count])=>({path,count,sample:samples[path]??""})),\n    firstProductSchema
   };
 }
 function collectProductIds(root) {
@@ -253,7 +269,7 @@ export default {
         }
         // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
-        const scanDiagnostics = { htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
+        const scanDiagnostics = { buildVersion: "v1.0.2-diag", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
           const page = await fetch(pageUrl, {
