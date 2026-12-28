@@ -113,14 +113,14 @@ function extractCardProofs(html) {
 function inspectSocialEvidence(source) {
   const text = String(source || "");
   const counts = {};
-  const re = /[A-Za-z_$][\\w$]*(?:social.?proof|basket|cart|order|favorite|favourite|bookmark|viewcount|pageview|impression)[\\w$.-]*/gi;
+  const re = /[A-Za-z_$][\w$]*(?:social.?proof|basket|cart|order|favorite|favourite|bookmark|viewcount|pageview|impression)[\w$.-]*/gi;
   let match;
   while ((match = re.exec(text))) {
     const key = match[0].replace(/[^A-Za-z0-9_$.-]/g, "");
     if (key.length < 4 || key.length > 90) continue;
     counts[key] = (counts[key] || 0) + 1;
   }
-  const states = [...new Set([...text.matchAll(/(?:window\\.)?([A-Za-z_$][\\w$]*(?:INITIAL_STATE|APP_STATE|PAGE_STATE|INITIAL_DATA|APP_DATA))[\\w$]*)/gi)].map(x => x[1]))].slice(0, 20);
+  const states = [...new Set([...text.matchAll(/(?:window\.)?([A-Za-z_$][\w$]*(?:INITIAL_STATE|APP_STATE|PAGE_STATE|INITIAL_DATA|APP_DATA))[\w$]*)/gi)].map(x => x[1]))].slice(0, 20);
   return {
     socialKeys: Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 35).map(([key,count]) => ({ key, count })),
     stateNames: states
