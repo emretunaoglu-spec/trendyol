@@ -692,7 +692,7 @@ export default {
           try { snapshotCapture = await captureSearchSnapshots(env.DB, parsed); }
           catch (captureError) { snapshotCapture = { saved: 0, reason: String(captureError).slice(0, 160) }; }
           parsed.scanDiagnostics = {
-            buildVersion: "v1.3.2-auto-snapshot",
+            buildVersion: "v1.3.3-auto-snapshot-recursive",
             detailFetch: "disabled",
             socialProofApi: "disabled",
             htmlFetch: "disabled",
