@@ -629,7 +629,14 @@ export default {
         }
         } else {
           const parsed = JSON.parse(body);
-          parsed.scanDiagnostics = { buildVersion: "v1.3.0-d1-snapshots", detailFetch: "disabled", socialProofApi: "disabled", htmlFetch: "disabled" };
+          parsed.scanDiagnostics = {
+            buildVersion: "v1.3.1-d1-diagnostics-honest",
+            detailFetch: "disabled",
+            socialProofApi: "disabled",
+            htmlFetch: "disabled",
+            searchJsonInspection: "disabled",
+            diagnosticsNote: "HTML, ürün detayı ve sosyal kanıt incelemeleri bu sürümde bilerek kapalıdır. Bu nedenle bu alanlar için veri bulunamadı sonucu çıkarılamaz."
+          };
           enrichedBody = JSON.stringify(parsed);
         }
         return new Response(enrichedBody, {
