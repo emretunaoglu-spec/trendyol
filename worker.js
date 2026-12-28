@@ -430,7 +430,7 @@ async function captureSearchSnapshots(db, parsed) {
   };
   for (const p of products) {
     const id = String(p.id ?? p.contentId ?? p.productId ?? "").trim();
-    if (!/^\\d{6,}$/.test(id)) continue;
+    if (!/^\d{6,}$/.test(id)) continue;
     const favorite = parseFavoriteRaw(readFavorite(p));
     const rating = p.ratingScore || p.rating || {};
     const price = p.price && typeof p.price === "object" ? p.price : {};
