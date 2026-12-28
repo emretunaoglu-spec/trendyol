@@ -110,13 +110,13 @@ function render(items){
 }
 async function fetchSnapshotMetrics(items){
  const ids=items.map(p=>p.id).filter(Boolean);
- if(!ids.length)return {};
+ if(!ids.length)return {metrics:{},error:'Ürün ID listesi boş.'};
  try{
   const response=await fetch('/_api/snapshots?ids='+encodeURIComponent(ids.join(',')),{credentials:'same-origin',headers:{Accept:'application/json'}});
-  if(!response.ok)return {};
-  const data=await response.json();
-  return data.metrics||{};
- }catch(_){return {}}
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)return {metrics:{},error:data.error||('D1 geçmişi okunamadı (HTTP '+response.status+').')};
+  return {metrics:data.metrics||{},error:null};
+ }catch(error){return {metrics:{},error:'D1 bağlantı isteği başarısız: '+(error.message||error)}}
 }
 async function scan(){
  const input=$('autoScanUrl'),status=$('autoScanStatus'),btn=$('autoScanStart');
@@ -134,23 +134,29 @@ async function scan(){
   const rawBody=await response.text();let data;try{data=JSON.parse(rawBody)}catch{throw new Error('Sunucu geçerli JSON yanıtı döndürmedi (HTTP '+response.status+').')}
   if(!response.ok){const diagnostic=['HTTP '+response.status,data.error||data.detail||'Trendyol erişimi başarısız',data.upstreamStatus?'Trendyol yanıt kodu: '+data.upstreamStatus:'',data.contentType?'Yanıt türü: '+data.contentType:'',data.preview?'Yanıt önizlemesi: '+data.preview:''].filter(Boolean).join(' · ');throw new Error(diagnostic);}
   let items=getProducts(data);if(!items.length)throw new Error('Yanıt geldi ancak ürün listesi tanınamadı. Kaynak yanıtın yapısını incelememiz gerekiyor.');
-  items=mergeImported(items);try{localStorage.setItem(PRODUCTS_KEY,JSON.stringify(items));}catch(_){}
+  items=mergeImported(items);
+  const snapshotResult=await fetchSnapshotMetrics(items);
+  for(const product of items)product.snapshot=snapshotResult.metrics[product.id]||{};
+  try{localStorage.setItem(PRODUCTS_KEY,JSON.stringify(items));}catch(_){}
   render(items);
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
   const filled={cart:0,views:0,fav:0,sold:0,inBasket:0};
   for(const p of items){if(proofValue(p.proofs,'cart3'))filled.cart++;if(proofValue(p.proofs,'views24'))filled.views++;if(proofValue(p.proofs,'favorite'))filled.fav++;if(proofValue(p.proofs,'sold3'))filled.sold++;if(proofValue(p.proofs,'inBasket'))filled.inBasket++;}
   const diag=data.scanDiagnostics||{};
-   const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.'; const detailInfo=' Ürün detayı: '+(diag.detailProductsWithProof??0)+'/'+(diag.detailProducts??0)+' üründe sosyal veri ('+(diag.detailProofItems??0)+' alan).'+(diag.detailErrors?.length?' Detay hataları: '+diag.detailErrors.slice(0,3).join(' | '):'');
-   const keys=(obj)=>{const direct=Array.isArray(obj?.socialKeys)?obj.socialKeys.map(x=>[x.key,x.count]):[];const proofKeys=Object.entries(obj?.socialProofAcrossProducts?.keyCounts||{});const merged=new Map(direct);for(const [k,v] of proofKeys)merged.set(k,Math.max(Number(merged.get(k)||0),Number(v)||0));return [...merged].sort((x,y)=>y[1]-x[1]).slice(0,12).map(([k,v])=>k+(v>1?' ×'+v:'')).join(', ')||'bulunamadı';};
-  const detailKeys=diag.detailProofKeys&&typeof diag.detailProofKeys==='object'?Object.keys(diag.detailProofKeys).slice(0,12).join(', ')||'bulunamadı':'—';
-  const socialApiInfo=diag.socialProofApi?(' Sosyal kanıt API: '+(diag.socialProofApiProductsWithData??0)+'/'+(diag.socialProofApiProducts??0)+' üründe veri · Alanlar: '+Object.keys(diag.socialProofApiKeys||{}).join(', ')+' · Hatalar: '+((diag.socialProofApiErrors||[]).join(' | ')||'yok')+'.'):' Sosyal kanıt API teşhisi gelmedi.';
-  const stateNames=Array.isArray(diag.htmlSocialEvidence?.stateNames)?diag.htmlSocialEvidence.stateNames.join(', ')||'bulunamadı':'—';
-  const jsonPaths=(obj)=>Array.isArray(obj?.jsonPaths)?obj.jsonPaths.slice(0,18).map(x=>x.path+(x.sample!==''?' = '+x.sample:'')).join(' ; ')||'bulunamadı':'—';
-  const productSchema=(obj)=>{const p=obj?.firstProductSchema;if(!p)return 'ürün nesnesi bulunamadı';return 'Yol: '+p.path+' | ID: '+p.id+' | Alanlar: '+(p.keys||[]).join(', ')+' | Alt nesneler: '+Object.entries(p.nested||{}).map(([k,v])=>k+'{'+v.join(', ')+'}').join(' ; ')+' | HAM ROZET VERİLERİ: '+Object.entries(p.rawFields||{}).map(([k,v])=>k+'='+v).join(' ; ')};
-  const proofSummary=(obj)=>{const p=obj?.socialProofAcrossProducts;if(!p)return 'toplu sosyal veri yok';return 'Ürünlerde socialProof: '+p.productCount+' | Anahtar sayıları: '+Object.entries(p.keyCounts||{}).map(([k,v])=>k+': '+v).join(', ')+' | Örnekler: '+(p.samples||[]).slice(0,8).map(x=>x.id+'='+x.value).join(' ; ')};
+   const disabled=diag.htmlFetch==='disabled'&&diag.detailFetch==='disabled'&&diag.socialProofApi==='disabled';
+   const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':diag.htmlFetch==='disabled'?' HTML incelemesi: bu sürümde kapalı (veri yokluğu anlamına gelmez).':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'kontrol edilmedi')+'.';
+   const detailInfo=diag.detailFetch==='disabled'?' Ürün detayı incelemesi: kapalı (veri yokluğu doğrulanmadı).':' Ürün detayı: '+(diag.detailProductsWithProof??0)+'/'+(diag.detailProducts??0)+' üründe sosyal veri ('+(diag.detailProofItems??0)+' alan).'+(diag.detailErrors?.length?' Detay hataları: '+diag.detailErrors.slice(0,3).join(' | '):'');
+   const keys=(obj)=>{if(!obj)return 'kontrol edilmedi';const direct=Array.isArray(obj?.socialKeys)?obj.socialKeys.map(x=>[x.key,x.count]):[];const proofKeys=Object.entries(obj?.socialProofAcrossProducts?.keyCounts||{});const merged=new Map(direct);for(const [k,v] of proofKeys)merged.set(k,Math.max(Number(merged.get(k)||0),Number(v)||0));return [...merged].sort((x,y)=>y[1]-x[1]).slice(0,12).map(([k,v])=>k+(v>1?' ×'+v:'')).join(', ')||'kontrol edildi, eşleşme yok';};
+  const detailKeys=diag.detailFetch==='disabled'?'inceleme kapalı':diag.detailProofKeys&&typeof diag.detailProofKeys==='object'?Object.keys(diag.detailProofKeys).slice(0,12).join(', ')||'kontrol edildi, eşleşme yok':'kontrol edilmedi';
+  const socialApiInfo=diag.socialProofApi==='disabled'?' Sosyal kanıt API: bu sürümde kapalı (veri yokluğu anlamına gelmez).':diag.socialProofApi?(' Sosyal kanıt API: '+(diag.socialProofApiProductsWithData??0)+'/'+(diag.socialProofApiProducts??0)+' üründe veri · Alanlar: '+Object.keys(diag.socialProofApiKeys||{}).join(', ')+' · Hatalar: '+((diag.socialProofApiErrors||[]).join(' | ')||'yok')+'.'):' Sosyal kanıt API: kontrol edilmedi.';
+  const stateNames=diag.htmlFetch==='disabled'?'HTML incelemesi kapalı':Array.isArray(diag.htmlSocialEvidence?.stateNames)?diag.htmlSocialEvidence.stateNames.join(', ')||'kontrol edildi, eşleşme yok':'kontrol edilmedi';
+  const jsonPaths=(obj)=>!obj?'kontrol edilmedi':Array.isArray(obj?.jsonPaths)?obj.jsonPaths.slice(0,18).map(x=>x.path+(x.sample!==''?' = '+x.sample:'')).join(' ; ')||'kontrol edildi, eşleşme yok':'kontrol edilmedi';
+  const productSchema=(obj)=>{if(!obj)return 'inceleme kapalı / kontrol edilmedi';const p=obj?.firstProductSchema;if(!p)return 'kontrol edildi, ürün nesnesi eşleşmedi';return 'Yol: '+p.path+' | ID: '+p.id+' | Alanlar: '+(p.keys||[]).join(', ')+' | Alt nesneler: '+Object.entries(p.nested||{}).map(([k,v])=>k+'{'+v.join(', ')+'}').join(' ; ')+' | HAM ROZET VERİLERİ: '+Object.entries(p.rawFields||{}).map(([k,v])=>k+'='+v).join(' ; ')};
+  const proofSummary=(obj)=>{if(!obj)return 'inceleme kapalı / kontrol edilmedi';const p=obj?.socialProofAcrossProducts;if(!p)return 'kontrol edildi, toplu socialProof yok';return 'Ürünlerde socialProof: '+p.productCount+' | Anahtar sayıları: '+Object.entries(p.keyCounts||{}).map(([k,v])=>k+': '+v).join(', ')+' | Örnekler: '+(p.samples||[]).slice(0,8).map(x=>x.id+'='+x.value).join(' ; ')};
   const pageEvidence=Array.isArray(diag.productPageEvidence)?diag.productPageEvidence:[];
-  const productPageInfo=pageEvidence.length?' | Ürün sayfası kanıtı: '+pageEvidence.map(x=>'ID '+x.id+' HTTP '+x.status+' · '+(x.contentType||'')+' · HTML '+(x.htmlLength??'?')+' karakter · Eşleşmeler: '+(Object.entries(x.hits||{}).map(([k,v])=>k+'=['+String(v).slice(0,180)+']').join(' ; ')||'yok')+' · Scriptler: '+(x.scriptIds||[]).join(', ')).join(' || '):' | Ürün sayfası kanıtı: sunucudan gelmedi.';
-  const sourceInfo='\\nSürüm: '+(diag.buildVersion||'sürüm etiketi gelmedi')+' | Kaynak teşhisi — Arama JSON anahtarları: '+keys(diag.searchJsonEvidence)+' | JSON alan yolları: '+jsonPaths(diag.searchJsonEvidence)+' | İlk ürün ham şeması: '+productSchema(diag.searchJsonEvidence)+' | TÜM ÜRÜNLER SOCIALPROOF: '+proofSummary(diag.searchJsonEvidence)+' | HTML anahtarları: '+keys(diag.htmlSocialEvidence)+' | Gömülü state: '+stateNames+' | Ürün detayı anahtarları: '+detailKeys+socialApiInfo+productPageInfo+'.';
+  const productPageInfo=diag.detailFetch==='disabled'?' | Ürün sayfası incelemesi: bu sürümde kapalı.':pageEvidence.length?' | Ürün sayfası kanıtı: '+pageEvidence.map(x=>'ID '+x.id+' HTTP '+x.status+' · '+(x.contentType||'')+' · HTML '+(x.htmlLength??'?')+' karakter · Eşleşmeler: '+(Object.entries(x.hits||{}).map(([k,v])=>k+'=['+String(v).slice(0,180)+']').join(' ; ')||'yok')+' · Scriptler: '+(x.scriptIds||[]).join(', ')).join(' || '):' | Ürün sayfası kanıtı: kontrol edilmedi.';
+  const d1Info=snapshotResult.error?' D1 geçmiş bağlantısı: HATA — '+snapshotResult.error:' D1 geçmiş bağlantısı: başarılı · Geçmişi bulunan ürün: '+items.filter(p=>p.snapshot?.current).length+'/'+items.length+'.';
+  const sourceInfo='\\nSürüm: '+(diag.buildVersion||'sürüm etiketi gelmedi')+' | Kaynak teşhisi — Arama JSON anahtarları: '+keys(diag.searchJsonEvidence)+' | JSON alan yolları: '+jsonPaths(diag.searchJsonEvidence)+' | İlk ürün ham şeması: '+productSchema(diag.searchJsonEvidence)+' | TÜM ÜRÜNLER SOCIALPROOF: '+proofSummary(diag.searchJsonEvidence)+' | HTML anahtarları: '+keys(diag.htmlSocialEvidence)+' | Gömülü state: '+stateNames+' | Ürün detayı anahtarları: '+detailKeys+socialApiInfo+productPageInfo+d1Info+(disabled?' | Not: ek kaynak kontrolleri kapalıdır; “bulunamadı” sonucu çıkarılmamalıdır.':'')+'.';
   status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+' · Görüntüleme 24 saat '+filled.views+'/'+items.length+'.'+htmlInfo+detailInfo+sourceInfo;
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
