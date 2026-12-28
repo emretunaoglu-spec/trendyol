@@ -108,6 +108,16 @@ function render(items){
  }).join(''):'<tr><td colspan="8" class="as-empty">Henüz tarama yapılmadı.</td></tr>';
  $('autoScanCount').textContent=items.length+' ürün';
 }
+async function captureSnapshots(items){
+ const products=items.map(p=>({id:p.id,price:p.price,comments:p.comments,favorite_raw:proofValue(p.proofs,'favorite')?.value??null})).filter(p=>/^\\d{6,}$/.test(String(p.id)));
+ if(!products.length)return {saved:0,reason:'Tarayıcı ürün listesi boş'};
+ try{
+  const response=await fetch('/_api/snapshots/capture',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({products})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)return {saved:0,reason:data.detail||data.error||('HTTP '+response.status)};
+  return {saved:Number(data.inserted)||0,reason:null};
+ }catch(error){return {saved:0,reason:error.message||'Kayıt isteği başarısız'};}
+}
 async function fetchSnapshotMetrics(items){
  const ids=items.map(p=>p.id).filter(Boolean);
  if(!ids.length)return {metrics:{},error:'Ürün ID listesi boş.'};
@@ -135,6 +145,10 @@ async function scan(){
   if(!response.ok){const diagnostic=['HTTP '+response.status,data.error||data.detail||'Trendyol erişimi başarısız',data.upstreamStatus?'Trendyol yanıt kodu: '+data.upstreamStatus:'',data.contentType?'Yanıt türü: '+data.contentType:'',data.preview?'Yanıt önizlemesi: '+data.preview:''].filter(Boolean).join(' · ');throw new Error(diagnostic);}
   let items=getProducts(data);if(!items.length)throw new Error('Yanıt geldi ancak ürün listesi tanınamadı. Kaynak yanıtın yapısını incelememiz gerekiyor.');
   items=mergeImported(items);
+  const captureResult=await captureSnapshots(items);
+  data.scanDiagnostics=data.scanDiagnostics||{};
+  data.scanDiagnostics.buildVersion='v1.3.4-browser-snapshot-capture';
+  data.scanDiagnostics.snapshotCapture=captureResult;
   const snapshotResult=await fetchSnapshotMetrics(items);
   for(const product of items)product.snapshot=snapshotResult.metrics[product.id]||{};
   try{localStorage.setItem(PRODUCTS_KEY,JSON.stringify(items));}catch(_){}
