@@ -76,7 +76,11 @@ async function scan(){
   for(const p of items){if(proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|currentbasketcount/i))filled.inBasket++;}
   const diag=data.scanDiagnostics||{};
    const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.'; const detailInfo=' Ürün detayı: '+(diag.detailProductsWithProof??0)+'/'+(diag.detailProducts??0)+' üründe sosyal veri ('+(diag.detailProofItems??0)+' alan).'+(diag.detailErrors?.length?' Detay hataları: '+diag.detailErrors.slice(0,3).join(' | '):'');
-   status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+'. Görüntüleme 24 saat için doğrulanmış alan bulunamadı.'+htmlInfo+detailInfo;
+   const keys=(obj)=>Array.isArray(obj?.socialKeys)?obj.socialKeys.slice(0,12).map(x=>x.key+(x.count>1?' ×'+x.count:'')).join(', ')||'bulunamadı':'—';
+  const detailKeys=diag.detailProofKeys&&typeof diag.detailProofKeys==='object'?Object.keys(diag.detailProofKeys).slice(0,12).join(', ')||'bulunamadı':'—';
+  const stateNames=Array.isArray(diag.htmlSocialEvidence?.stateNames)?diag.htmlSocialEvidence.stateNames.join(', ')||'bulunamadı':'—';
+  const sourceInfo='\\nKaynak teşhisi — Arama JSON: '+keys(diag.searchJsonEvidence)+' | HTML: '+keys(diag.htmlSocialEvidence)+' | Gömülü state: '+stateNames+' | Ürün detayı anahtarları: '+detailKeys+'.';
+  status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+'. Görüntüleme 24 saat için doğrulanmış alan bulunamadı.'+htmlInfo+detailInfo+sourceInfo;
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
 }
