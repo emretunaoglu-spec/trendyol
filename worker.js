@@ -416,7 +416,7 @@ async function captureSearchSnapshots(db, parsed) {
     const name = node.name ?? node.title;
     if (id !== undefined && name && (node.price !== undefined || node.url || node.productUrl || node.ratingScore)) {
       const key = String(id);
-      if (/^\\d{6,}$/.test(key)) found.set(key, node);
+      if (/^\d{6,}$/.test(key)) found.set(key, node);
     }
     for (const value of Object.values(node)) if (value && typeof value === "object") walk(value);
   };
@@ -533,7 +533,7 @@ export default {
         const statements = [];
         for (const p of products) {
           const id = String(p.id ?? "").trim();
-          if (!/^\\d{6,}$/.test(id)) continue;
+          if (!/^\d{6,}$/.test(id)) continue;
           const favorite = parseFavoriteRaw(p.favorite_raw ?? null);
           const review = p.comments === null || p.comments === undefined || p.comments === "" ? null : Number(p.comments);
           const price = p.price === null || p.price === undefined || p.price === "" ? null : Number(p.price);
@@ -612,7 +612,7 @@ export default {
 
     if (url.pathname === "/_api/snapshots" && request.method === "GET") {
       if (!env.DB) return Response.json({ error: "D1 DB binding yapılandırılmamış." }, { status: 503 });
-      const ids = [...new Set((url.searchParams.get("ids") || "").split(",").map(x=>x.trim()).filter(x=>/^\\d{6,}$/.test(x)))].slice(0,200);
+      const ids = [...new Set((url.searchParams.get("ids") || "").split(",").map(x=>x.trim()).filter(x=>/^\d{6,}$/.test(x)))].slice(0,200);
       try {
         const metrics = await readSnapshotMetrics(env.DB, ids);
         return Response.json({ metrics }, { headers: { "Cache-Control": "no-store" } });
