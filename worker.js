@@ -361,7 +361,7 @@ function parseFavoriteRaw(raw) {
   const match = text.match(/^([0-9.,]+)(k|m|mn|bin)?\+?$/i);
   if (!match) return { raw: text, num: null };
   let value = match[1];
-  if (value.includes(",") && value.includes(".")) value = value.lastIndexOf(",") > value.lastIndexOf(".") ? value.replace(/\\./g, "").replace(",", ".") : value.replace(/,/g, "");
+  if (value.includes(",") && value.includes(".")) value = value.lastIndexOf(",") > value.lastIndexOf(".") ? value.replace(/\./g, "").replace(",", ".") : value.replace(/,/g, "");
   else if (value.includes(",")) value = value.replace(",", ".");
   const n = Number(value);
   if (!Number.isFinite(n)) return { raw: text, num: null };
