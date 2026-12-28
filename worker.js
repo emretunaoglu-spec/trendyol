@@ -153,7 +153,8 @@ function inspectSocialEvidence(source) {
   return {
     socialKeys:Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,35).map(([key,count])=>({key,count})),
     stateNames:states,
-    jsonPaths:Object.entries(paths).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([path,count])=>({path,count,sample:samples[path]??""})),\n    firstProductSchema
+    jsonPaths:Object.entries(paths).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([path,count])=>({path,count,sample:samples[path]??""})),
+    firstProductSchema
   };
 }
 function collectProductIds(root) {
