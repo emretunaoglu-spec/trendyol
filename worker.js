@@ -119,7 +119,7 @@ function collectProductIds(root) {
     if (id !== undefined && /^\\d{6,}$/.test(String(id)) && (node.name || node.title)) ids.add(String(id));
     Object.values(node).forEach(v => { if (v && typeof v === 'object') walk(v); });
   };
-  walk(root); return [...ids].slice(0, 50);
+  walk(root); return [...ids].slice(0, 40);
 }
 function extractDetailProofs(root) {
   const out = [], seen = new Set();
