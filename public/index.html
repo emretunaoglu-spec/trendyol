@@ -294,6 +294,18 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 #opportunityPanel .pm-footnote{margin-top:12px;padding:11px 13px;border:1px solid #edf0f4;border-radius:9px;background:#fafbfd;color:#7d8795}
 @media(max-width:760px){#opportunityPanel .pm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-audit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-table{min-width:850px}}
 
+
+/* Fırsat Bulucu — consistent centered table alignment */
+#opportunityPanel .pm-table{table-layout:fixed!important;width:100%!important;min-width:1120px}
+#opportunityPanel .pm-table th,#opportunityPanel .pm-table td{text-align:center!important;vertical-align:middle!important}
+#opportunityPanel .pm-table td.pm-title{text-align:center!important}
+#opportunityPanel .pm-product-cell{justify-content:center!important}
+#opportunityPanel .pm-product-copy{text-align:center!important}
+#opportunityPanel .pm-product-copy a{margin-left:auto;margin-right:auto;text-align:center!important}
+#opportunityPanel .pm-product-copy small{text-align:center!important}
+#opportunityPanel .pm-table td.pm-comment{text-align:center!important}
+#opportunityPanel .pm-table td.pm-score-cell{text-align:center!important}
+
 </style>
 </head>
 <body>
@@ -680,5 +692,5 @@ window.sortOpportunityViews=function(){
 })();
 </script>
 <script src="/opportunity.js?v=20261225-studio2" defer></script>
-<script src="/opportunity-modern.js?v=20261228-results-polish1" defer></script>
+<script src="/opportunity-modern.js?v=20261228-fav-align-fix1" defer></script>
 </body></html>
