@@ -41,9 +41,9 @@ function proofValue(proofs,pattern){
 function render(items){
  const body=$('autoScanBody');if(!body)return;
  body.innerHTML=items.length?items.map(p=>{
-  const cart3=proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i);
+  const cart3=proofValue(p.proofs,/basket.*l3d|cart.*l3d|add.*basket.*l3d/i);
   const views24=proofValue(p.proofs,/view.*l24h|view.*24h|impression.*24h/i);
-  const inBasket=proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount/i);
+  const inBasket=proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|basketcountlabel|basketcount/i);
   const fav=proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i);
   const sold3=proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i);
   const metric=(m)=>m?'<span title="'+esc(m.label||'Kaynak alan: '+m.value)+'">'+esc(m.value)+'</span>':'—';
@@ -73,9 +73,9 @@ async function scan(){
   render(items);
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
   const filled={cart:0,fav:0,sold:0,inBasket:0};
-  for(const p of items){if(proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount/i))filled.inBasket++;}
+  for(const p of items){if(proofValue(p.proofs,/basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|basketcountlabel|basketcount/i))filled.inBasket++;}
   const diag=data.scanDiagnostics||{};
-   const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.';
+   const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.'; const detailInfo=' Ürün detayı: '+(diag.detailProductsWithProof??0)+'/'+(diag.detailProducts??0)+' üründe sosyal veri ('+(diag.detailProofItems??0)+' alan).';
    status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+'. Görüntüleme 24 saat için doğrulanmış alan bulunamadı.'+htmlInfo;
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
