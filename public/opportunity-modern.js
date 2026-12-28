@@ -13,10 +13,10 @@ function legacyRows(){
  const txt=(cells,i)=>i>=0?cells[i]?.textContent?.trim()||'':'';
  return [...body.querySelectorAll('tr')].filter(tr=>!tr.querySelector('.op-empty')).map(tr=>{
   const c=[...tr.children],titleCell=c[ix.title],title=titleCell?.querySelector('b')?.textContent?.trim()||txt(c,ix.title)||'Ürün';
-  const ratingText=txt(c,ix.rating),ratingMatch=ratingText.match(/(?:^|\\s)([0-5](?:[.,]\\d+)?)(?=\\s|$|\\()/),commentMatch=ratingText.match(/([\\d.,]+)\\s*yorum/i);
-  const fav=txt(c,ix.fav),id=txt(c,ix.id),priceText=txt(c,ix.price),priceMatch=priceText.match(/[\\d.]+(?:,\\d{1,2})?/);
+  const ratingText=txt(c,ix.rating),ratingMatch=ratingText.match(/(?:^|\s)([0-5](?:[.,]\d+)?)(?=\s|$|\()/),commentMatch=ratingText.match(/([\d.,]+)\s*yorum/i);
+  const fav=txt(c,ix.fav),id=txt(c,ix.id),priceText=txt(c,ix.price),priceMatch=priceText.match(/[\d.]+(?:,\d{1,2})?/);
   const a=c[ix.link]?.querySelector('a')||titleCell?.querySelector('a');
-  return {title,id,code:id,cart:parseNum(txt(c,ix.cart)),view:parseNum(txt(c,ix.view)),bask:null,fav:parseNum(fav),favText:fav,price:priceMatch?parseNum(priceMatch[0]):null,rating:ratingMatch?parseNum(ratingMatch[1]):null,comments:commentMatch?parseNum(commentMatch[1]):null,url:a?.href||'',brand:(title.split(/\\s+/)[0]||'').trim(),disc:null};
+  return {title,id,code:id,cart:parseNum(txt(c,ix.cart)),view:parseNum(txt(c,ix.view)),bask:null,fav:parseNum(fav),favText:fav,price:priceMatch?parseNum(priceMatch[0]):null,rating:ratingMatch?parseNum(ratingMatch[1]):null,comments:commentMatch?parseNum(commentMatch[1]):null,url:a?.href||'',brand:(title.split(/\s+/)[0]||'').trim(),disc:null};
  }).filter(x=>x.title);
 }
 function parseHtmlCards(raw){
@@ -63,7 +63,7 @@ function plainMetricRows(raw){
     if(s.length>8&&!/^(damga|hizli teslimat|super kampanya|super firsat urunu|en cok|flaş|flash|sepette|kargo bedava)/i.test(s)&&!/[🧡❤️🚀]/u.test(s)){item.title=s;break}
    }
   }
-  const productId=(chunk.match(/-p-(\\d+)/i)||[])[1]||'';
+  const productId=(chunk.match(/-p-(\d+)/i)||[])[1]||'';
   if((item.title||productId)&&(item.cart!==null||item.view!==null||item.fav!==null||item.bask!==null)){item.id=productId;item.match=norm(item.title);out.push(item)}
  }
  return out;
