@@ -34,13 +34,15 @@ function getProducts(root){
 }
 function proofValue(proofs,pattern){
  const p=proofs.find(x=>{
-  const key=String(x?.key??x?.type??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const key=String(x?.key??x?.type??x?.name??'').toLowerCase().replace(/[^a-z0-9]/g,'');
   if(!key)return false;
-  if(key==='favoritecount'||key==='favouritecount'||key==='bookmarkcount')return pattern.test('favoritecount');
-  if(key==='basketcount'||key==='basketcountl3d'||key==='addtobasketl3d'||key==='cartcountl3d')return pattern.test('basketcount');
-  if(key==='viewcount24h'||key==='viewcountl24h'||key==='impressioncount24h')return pattern.test('viewcount24h');
-  if(key==='inbasket'||key==='incart'||key==='basketquantity'||key==='cartquantity'||key==='currentbasketcount')return pattern.test('inbasket');
-  if(key==='ordercountl3d'||key==='soldcountl3d'||key==='salescountl3d')return pattern.test('ordercountl3d');
+  const value=String(x?.value??x?.displayValue??x?.count??x?.countLabel??x?.labelText??'');
+  const text=(String(x?.description??x?.displayName??x?.label??'')+' '+value).toLocaleLowerCase('tr');
+  if(pattern.test('favoritecount'))return /(?:^|favoritecount|favouritecount|bookmarkcount)/.test(key);
+  if(pattern.test('basketcount')&&/basketcountl3d|addtobasketl3d|cartcountl3d/.test(key))return true;
+  if(pattern.test('viewcount24h'))return /viewcount24h|viewcountl24h|impressioncount24h/.test(key)||(/pageviewcountlabel|viewcountlabel/.test(key)&&/24\s*saat/.test(text));
+  if(pattern.test('inbasket'))return /inbasket|incart|basketquantity|cartquantity|currentbasketcount|basketcountlabel/.test(key);
+  if(pattern.test('ordercountl3d'))return /ordercountl3d|soldcountl3d|salescountl3d/.test(key)||(/ordercountlabel|ordercount|salescount|soldcount/.test(key)&&/3\s*g[uü]n/.test(text));
   return false;
  });
  if(!p)return null;
@@ -81,8 +83,8 @@ async function scan(){
   const items=getProducts(data);if(!items.length)throw new Error('Yanıt geldi ancak ürün listesi tanınamadı. Kaynak yanıtın yapısını incelememiz gerekiyor.');
   render(items);
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
-  const filled={cart:0,fav:0,sold:0,inBasket:0};
-  for(const p of items){if(proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|currentbasketcount/i))filled.inBasket++;}
+  const filled={cart:0,views:0,fav:0,sold:0,inBasket:0};
+  for(const p of items){if(proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/viewcount24h|view.*24h|impression.*24h/i))filled.views++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|currentbasketcount/i))filled.inBasket++;}
   const diag=data.scanDiagnostics||{};
    const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.'; const detailInfo=' Ürün detayı: '+(diag.detailProductsWithProof??0)+'/'+(diag.detailProducts??0)+' üründe sosyal veri ('+(diag.detailProofItems??0)+' alan).'+(diag.detailErrors?.length?' Detay hataları: '+diag.detailErrors.slice(0,3).join(' | '):'');
    const keys=(obj)=>Array.isArray(obj?.socialKeys)?obj.socialKeys.slice(0,12).map(x=>x.key+(x.count>1?' ×'+x.count:'')).join(', ')||'bulunamadı':'—';
@@ -92,7 +94,7 @@ async function scan(){
   const productSchema=(obj)=>{const p=obj?.firstProductSchema;if(!p)return 'ürün nesnesi bulunamadı';return 'Yol: '+p.path+' | ID: '+p.id+' | Alanlar: '+(p.keys||[]).join(', ')+' | Alt nesneler: '+Object.entries(p.nested||{}).map(([k,v])=>k+'{'+v.join(', ')+'}').join(' ; ')+' | HAM ROZET VERİLERİ: '+Object.entries(p.rawFields||{}).map(([k,v])=>k+'='+v).join(' ; ')};
   const proofSummary=(obj)=>{const p=obj?.socialProofAcrossProducts;if(!p)return 'toplu sosyal veri yok';return 'Ürünlerde socialProof: '+p.productCount+' | Anahtar sayıları: '+Object.entries(p.keyCounts||{}).map(([k,v])=>k+': '+v).join(', ')+' | Örnekler: '+(p.samples||[]).slice(0,8).map(x=>x.id+'='+x.value).join(' ; ')};
   const sourceInfo='\\nSürüm: '+(diag.buildVersion||'sürüm etiketi gelmedi')+' | Kaynak teşhisi — Arama JSON anahtarları: '+keys(diag.searchJsonEvidence)+' | JSON alan yolları: '+jsonPaths(diag.searchJsonEvidence)+' | İlk ürün ham şeması: '+productSchema(diag.searchJsonEvidence)+' | TÜM ÜRÜNLER SOCIALPROOF: '+proofSummary(diag.searchJsonEvidence)+' | HTML anahtarları: '+keys(diag.htmlSocialEvidence)+' | Gömülü state: '+stateNames+' | Ürün detayı anahtarları: '+detailKeys+'.';
-  status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+'. Görüntüleme 24 saat için doğrulanmış alan bulunamadı.'+htmlInfo+detailInfo+sourceInfo;
+  status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+'. ('Görüntüleme 24 saat '+filled.views+'/'+items.length+'.')+htmlInfo+detailInfo+sourceInfo;
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
 }
