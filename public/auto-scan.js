@@ -54,7 +54,7 @@ function render(items){
  body.innerHTML=items.length?items.map(p=>{
   const cart3=proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i);
   const views24=proofValue(p.proofs,/view.*l24h|view.*24h|impression.*24h/i);
-  const inBasket=proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|currentbasketcount/i);
+  const inBasket=proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|currentbasketcount|basketcountlabel/i);
   const fav=proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i);
   const sold3=proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i);
   const metric=(m)=>m?'<span title="'+esc(m.label||'Kaynak alan: '+m.value)+'">'+esc(m.value)+'</span>':'—';
