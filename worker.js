@@ -254,7 +254,9 @@ export default {
           scanDiagnostics.htmlHttpStatus = page.status;
           scanDiagnostics.htmlContentType = page.headers.get("Content-Type") || "";
           if (page.ok && /html/i.test(scanDiagnostics.htmlContentType)) {
-            const extracted = extractCardProofs(await page.text());
+            const htmlSource = await page.text();
+            scanDiagnostics.htmlSocialEvidence = inspectSocialEvidence(htmlSource);
+            const extracted = extractCardProofs(htmlSource);
             Object.assign(scanDiagnostics, extracted.diagnostics);
             scanDiagnostics.htmlFetch = "ok";
             const parsed = JSON.parse(body);
