@@ -51,11 +51,12 @@ function proofValue(proofs,kind){
   const label=[p?.description,p?.displayName,p?.label,p?.labelText].filter(Boolean).join(' ');
   const value=p?.value??p?.displayValue??p?.count??p?.countLabel??p?.labelText??null;
   if(value===null)continue;
+  const evidenceLabel=[label,value,p?.key,p?.type,p?.name].filter(Boolean).join(' ');
   let ok=matches[kind]?.(key)===true;
-  // Generic labels are accepted only when their period is explicit.
-  if(!ok&&kind==='cart3'&&/^(?:basketcount|cartcount|addtobasketcount|addtocartcount)$/.test(key))ok=has3d(label);
-  if(!ok&&kind==='views24'&&/^(?:viewcount|pageviewcount|impressioncount)$/.test(key))ok=has24h(label);
-  if(!ok&&kind==='sold3'&&/^(?:ordercount|salescount|soldcount)$/.test(key))ok=has3d(label);
+  // Label-suffixed fields are accepted only when the source text explicitly states the requested period.
+  if(!ok&&kind==='cart3'&&/^(?:basketcount|basketcountlabel|cartcount|cartcountlabel|addtobasketcount|addtobasketcountlabel|addtocartcount|addtocartcountlabel)$/.test(key))ok=has3d(evidenceLabel);
+  if(!ok&&kind==='views24'&&/^(?:viewcount|viewcountlabel|pageviewcount|pageviewcountlabel|impressioncount|impressioncountlabel)$/.test(key))ok=has24h(evidenceLabel);
+  if(!ok&&kind==='sold3'&&/^(?:ordercount|ordercountlabel|salescount|salescountlabel|soldcount|soldcountlabel)$/.test(key))ok=has3d(evidenceLabel);
   if(ok)return {value:String(value),label:label||String(p?.key??key)};
  }
  return null;
