@@ -324,6 +324,35 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 #opportunityPanel .pm-score-pill{margin:0 auto}
 @media(max-width:760px){#opportunityPanel .pm-table{min-width:1342px!important}}
 
+
+/* FINAL FIX: Fırsat Bulucu tablosunda 11 başlık ve 11 veri sütununu birebir hizala */
+#opportunityPanel .op-main-table{width:100%;max-width:100%;overflow-x:auto}
+#opportunityPanel .op-main-table table{width:1342px!important;min-width:1342px!important;max-width:none!important;table-layout:fixed!important;border-collapse:separate;border-spacing:0}
+#opportunityPanel .op-main-table thead th,
+#opportunityPanel .op-main-table tbody td{box-sizing:border-box!important;text-align:center!important;vertical-align:middle!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+#opportunityPanel .op-main-table thead th{padding:11px 6px!important;line-height:1.35!important}
+#opportunityPanel .op-main-table tbody td{padding:12px 7px!important;line-height:1.45!important}
+#opportunityPanel .op-main-table tr>*:nth-child(1){width:42px!important;min-width:42px!important;max-width:42px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(2){width:260px!important;min-width:260px!important;max-width:260px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(3){width:95px!important;min-width:95px!important;max-width:95px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(4){width:110px!important;min-width:110px!important;max-width:110px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(5){width:85px!important;min-width:85px!important;max-width:85px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(6){width:95px!important;min-width:95px!important;max-width:95px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(7){width:95px!important;min-width:95px!important;max-width:95px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(8){width:100px!important;min-width:100px!important;max-width:100px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(9){width:85px!important;min-width:85px!important;max-width:85px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(10){width:95px!important;min-width:95px!important;max-width:95px!important}
+#opportunityPanel .op-main-table tr>*:nth-child(11){width:280px!important;min-width:280px!important;max-width:280px!important}
+#opportunityPanel .op-main-table tbody td:first-child{min-width:42px!important;max-width:42px!important;color:#455164!important}
+#opportunityPanel .op-main-table tbody td:nth-child(2){min-width:260px!important;max-width:260px!important}
+#opportunityPanel .op-main-table .pm-product-cell{display:flex!important;align-items:center!important;justify-content:center!important;gap:9px!important;width:100%!important}
+#opportunityPanel .op-main-table .pm-product-copy{min-width:0!important;max-width:190px!important;text-align:center!important}
+#opportunityPanel .op-main-table .pm-product-copy>a{display:block!important;white-space:normal!important;overflow-wrap:anywhere!important;justify-content:center!important}
+#opportunityPanel .op-main-table .pm-product-copy>small{display:block!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important}
+#opportunityPanel .op-main-table tbody td:nth-child(11){text-align:center!important;white-space:normal!important}
+#opportunityPanel .op-main-table .pm-comment{max-width:280px!important;text-align:center!important;white-space:normal!important}
+#opportunityPanel .op-main-table .pm-score-cell{text-align:center!important}
+
 </style>
 </head>
 <body>
