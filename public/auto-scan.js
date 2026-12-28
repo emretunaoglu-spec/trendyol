@@ -3,33 +3,49 @@ const $=id=>document.getElementById(id);
 const fmt=v=>v===null||v===undefined||v===''?'—':String(v);
 const num=v=>{if(v===null||v===undefined)return null;if(typeof v==='number')return v;const s=String(v).trim().replace(/[^0-9.,]/g,'');if(!s)return null;let x=s;if(x.includes(',')&&x.includes('.'))x=x.lastIndexOf(',')>x.lastIndexOf('.')?x.replace(/\./g,'').replace(',','.'):x.replace(/,/g,'');else if(x.includes(','))x=x.replace(',','.');const n=Number(x);return Number.isFinite(n)?n:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function normalizeProofs(value){
+ if(!value)return [];
+ if(Array.isArray(value))return value.map(x=>typeof x==='string'?{key:x,value:x}:x).filter(Boolean);
+ if(typeof value==='object')return Object.entries(value).map(([key,v])=>typeof v==='object'&&v!==null?{key,...v}:{key,value:v});
+ return [];
+}
 function getProducts(root){
  const products=new Map(),social={};
  const walk=n=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(walk);return}
-  if(n.socialProofs&&typeof n.socialProofs==='object')Object.assign(social,n.socialProofs);
-  if(n.data?.socialProofs&&typeof n.data.socialProofs==='object')Object.assign(social,n.data.socialProofs);
+  const shared=n.socialProofs??n.data?.socialProofs;
+  if(shared&&typeof shared==='object'&&!Array.isArray(shared))Object.assign(social,shared);
   const id=n.id??n.productId??n.contentId,name=n.name??n.title;
   if(id!==undefined&&name&&((n.price!==undefined)||n.url||n.productUrl||n.ratingScore)){
    const p=n.price&&typeof n.price==='object'?n.price:{};
    const rating=n.ratingScore?.averageRating??n.averageRating??n.rating??null;
    const comments=n.ratingScore?.commentCount??n.commentCount??n.reviewCount??null;
-   products.set(String(id),{id:String(id),name:String(name),url:n.url||n.productUrl||'',image:n.image||n.bigImage||(Array.isArray(n.images)?n.images[0]:'')||'',price:num(p.current??p.discountedPrice??n.currentPrice??n.price),rating:num(rating),comments:num(comments),proofs:[]});
+   const localProofs=normalizeProofs(n.socialProofs??n.socialProof??n.badges);
+   products.set(String(id),{id:String(id),name:String(name),url:n.url||n.productUrl||'',image:n.image||n.bigImage||(Array.isArray(n.images)?(n.images[0]?.url||n.images[0]):'')||'',price:num(p.current??p.discountedPrice??n.currentPrice??n.price),rating:num(rating),comments:num(comments),proofs:localProofs});
   }
   Object.values(n).forEach(v=>{if(v&&typeof v==='object')walk(v)});
  };
  walk(root);
- for(const [id,p] of products){const list=social[id]||[];p.proofs=Array.isArray(list)?list:[];}
+ for(const [id,p] of products){
+  const global=normalizeProofs(social[id]);
+  const merged=[...p.proofs,...global];
+  p.proofs=merged.filter((x,i,a)=>a.findIndex(y=>String(y.key??y.type??y.name??'')===String(x.key??x.type??x.name??'')&&String(y.value??y.displayValue??y.description??'')===String(x.value??x.displayValue??x.description??''))===i);
+ }
  return [...products.values()];
 }
-function proofValue(proofs,pattern){const p=proofs.find(x=>pattern.test(String(x?.key||'')));return p?{value:p.value??p.displayValue??p.count??null,label:p.description||p.displayName||p.label||p.text||''}:null}
+function proofValue(proofs,pattern){
+ const p=proofs.find(x=>pattern.test([x?.key,x?.type,x?.name,x?.id,x?.testId,x?.dataTestId,x?.label,x?.description].filter(Boolean).join(' ')));
+ if(!p)return null;
+ const value=p.value??p.displayValue??p.count??p.countLabel??p.labelText??p.description??p.text??null;
+ return value===null?null:{value:String(value),label:p.description||p.displayName||p.label||p.text||p.key||''};
+}
 function render(items){
  const body=$('autoScanBody');if(!body)return;
  body.innerHTML=items.length?items.map(p=>{
-  const cart3=proofValue(p.proofs,/basket.*l3d|cart.*l3d|add.*basket.*l3d/i);
+  const cart3=proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i);
   const views24=proofValue(p.proofs,/view.*l24h|view.*24h|impression.*24h/i);
-  const inBasket=proofValue(p.proofs,/basketcount(?!.*l3d)|inbasket|incart/i);
-  const fav=proofValue(p.proofs,/favoritecount/i);
-  const sold3=proofValue(p.proofs,/ordercountl3d|sold.*l3d/i);
+  const inBasket=proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount/i);
+  const fav=proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i);
+  const sold3=proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i);
   const metric=(m)=>m?'<span title="'+esc(m.label||'Kaynak alan: '+m.value)+'">'+esc(m.value)+'</span>':'—';
   const href=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):'https://www.trendyol.com/p-'+encodeURIComponent(p.id);
   return '<tr><td class="as-product">'+(p.image?'<img src="'+esc(p.image)+'" loading="lazy" alt="">':'')+'<div><a href="'+esc(href)+'" target="_blank" rel="noopener">'+esc(p.name)+'</a><small>ID: '+esc(p.id)+'</small></div></td><td>'+fmt(p.price===null?null:p.price.toLocaleString('tr-TR')+' TL')+'</td><td>'+fmt(p.rating)+'</td><td>'+fmt(p.comments)+'</td><td>'+metric(cart3)+'</td><td>'+metric(views24)+'</td><td>'+metric(inBasket)+'</td><td>'+metric(fav)+'</td><td>'+metric(sold3)+'</td></tr>';
@@ -54,7 +70,9 @@ async function scan(){
   const items=getProducts(data);if(!items.length)throw new Error('Yanıt geldi ancak ürün listesi tanınamadı. Kaynak yanıtın yapısını incelememiz gerekiyor.');
   render(items);
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
-  status.textContent=items.length+' ürün bulundu. '+available+' sosyal sinyal kaydı okundu. Kaynakta olmayan metrikler boş bırakıldı.';
+  const filled={cart:0,fav:0,sold:0,inBasket:0};
+  for(const p of items){if(proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount/i))filled.inBasket++;}
+  status.textContent=items.length+' ürün bulundu. Sepet 3 gün: '+filled.cart+' · Favori: '+filled.fav+' · Satış 3 gün: '+filled.sold+' · Sepette: '+filled.inBasket+'. Görüntüleme 24 saat için kaynakta doğrulanmış alan bulunamadı; tahmin gösterilmiyor.';
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
 }
