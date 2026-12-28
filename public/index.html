@@ -258,6 +258,42 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 #opportunityPanel .pm-hero{background:#fff!important}
 @media(max-width:760px){.module-hero,.pm-hero{padding:19px 17px!important;margin-bottom:14px!important}.module-hero h2,.pm-hero h2{font-size:22px!important}}
 
+
+/* Fırsat Bulucu sonuç alanı — sade ET analiz görünümü */
+#opportunityPanel .pm-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+#opportunityPanel .pm-kpi{background:#fff;border:1px solid #e8ecf1;border-radius:11px;padding:13px 15px}
+#opportunityPanel .pm-kpi span{font-size:9px;letter-spacing:.65px;color:#8792a1}
+#opportunityPanel .pm-kpi b{font-size:23px;color:#202d40;line-height:1.45}
+#opportunityPanel .pm-kpi small{font-size:10px;color:#8b95a3;line-height:1.45}
+#opportunityPanel .pm-audit{background:#fafbfd;border:1px solid #e8ecf1;border-radius:11px;padding:13px 15px;margin:12px 0}
+#opportunityPanel .pm-audit-head{color:#344256;font-size:11px}
+#opportunityPanel .pm-audit-grid>div{background:#fff;border:1px solid #edf0f4;border-radius:8px}
+#opportunityPanel .pm-audit-grid b{color:#344256;font-size:17px}
+#opportunityPanel .pm-audit-note{color:#8993a1}
+#opportunityPanel .pm-leaders,#opportunityPanel .pm-top,#opportunityPanel .pm-bands,#opportunityPanel .pm-chart{display:none!important}
+#opportunityPanel .pm-table-wrap{margin-top:15px;border:1px solid #e6eaf0;border-radius:12px;background:#fff;overflow:auto}
+#opportunityPanel .pm-table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;font-size:11px}
+#opportunityPanel .pm-table th{position:sticky;top:0;z-index:1;padding:12px 11px;background:#f7f9fb;border-bottom:1px solid #e6eaf0;color:#778397;font-size:9px;letter-spacing:.45px;text-align:left!important;white-space:nowrap}
+#opportunityPanel .pm-table th[data-sort]{cursor:pointer}
+#opportunityPanel .pm-table td{padding:12px 11px;border-bottom:1px solid #eef1f4;color:#425066;text-align:left!important;white-space:nowrap;vertical-align:middle}
+#opportunityPanel .pm-table tbody tr:hover td{background:#fafbfd}
+#opportunityPanel .pm-table tbody tr:last-child td{border-bottom:0}
+#opportunityPanel .pm-table td.n{text-align:right!important;font-variant-numeric:tabular-nums;font-weight:600;color:#344256}
+#opportunityPanel .pm-table td.pm-title{min-width:250px;max-width:340px;white-space:normal;text-align:left!important}
+#opportunityPanel .pm-product-cell{display:flex;align-items:center;gap:10px;min-width:225px}
+#opportunityPanel .pm-product-thumb{width:42px;height:42px;flex:none;object-fit:contain;border:1px solid #edf0f4;border-radius:8px;background:#fff}
+#opportunityPanel .pm-product-placeholder{width:42px;height:42px;flex:none;display:grid;place-items:center;border:1px solid #edf0f4;border-radius:8px;background:#f7f9fb;color:#9aa4b2;font-size:17px}
+#opportunityPanel .pm-product-copy{min-width:0}
+#opportunityPanel .pm-product-copy a{display:block;max-width:260px;overflow:hidden;text-overflow:ellipsis;color:#26364b;font-size:11px;font-weight:700;line-height:1.4;text-decoration:none}
+#opportunityPanel .pm-product-copy a:hover{color:#d96d1c;text-decoration:underline}
+#opportunityPanel .pm-product-copy small{display:block;margin-top:4px;color:#8993a1;font-size:10px;line-height:1.35}
+#opportunityPanel .pm-table td.pm-score-cell{text-align:right!important}
+#opportunityPanel .pm-score-pill{display:inline-flex;min-width:38px;justify-content:center;padding:5px 8px;border-radius:7px;background:#eef2f6;color:#344256;font-weight:800;font-variant-numeric:tabular-nums}
+#opportunityPanel .pm-table td.pm-comment{min-width:240px;max-width:320px;white-space:normal;text-align:left!important;line-height:1.5;color:#657184;font-size:10px}
+#opportunityPanel .pm-star{font-size:15px;color:#d97724}
+#opportunityPanel .pm-footnote{margin-top:12px;padding:11px 13px;border:1px solid #edf0f4;border-radius:9px;background:#fafbfd;color:#7d8795}
+@media(max-width:760px){#opportunityPanel .pm-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-audit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#opportunityPanel .pm-table{min-width:850px}}
+
 </style>
 </head>
 <body>
@@ -644,5 +680,5 @@ window.sortOpportunityViews=function(){
 })();
 </script>
 <script src="/opportunity.js?v=20261225-studio2" defer></script>
-<script src="/opportunity-modern.js?v=20261226-ai-comment1" defer></script>
+<script src="/opportunity-modern.js?v=20261228-results-polish1" defer></script>
 </body></html>
