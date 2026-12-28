@@ -116,7 +116,7 @@ function collectProductIds(root) {
     if (!node || typeof node !== 'object') return;
     if (Array.isArray(node)) { node.forEach(walk); return; }
     const id = node.id ?? node.productId ?? node.contentId;
-    if (id !== undefined && /^\\d{6,}$/.test(String(id)) && (node.name || node.title)) ids.add(String(id));
+    if (id !== undefined && /^\d{6,}$/.test(String(id)) && (node.name || node.title)) ids.add(String(id));
     Object.values(node).forEach(v => { if (v && typeof v === 'object') walk(v); });
   };
   walk(root); return [...ids].slice(0, 40);
