@@ -6,7 +6,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 function normalizeProofs(value){
  if(!value)return [];
  if(Array.isArray(value))return value.map(x=>typeof x==='string'?{key:x,value:x}:x).filter(Boolean);
- if(typeof value==='object')return Object.entries(value).map(([key,v])=>typeof v==='object'&&v!==null?{key,...v}:{key,value:v});
+ if(typeof value==='object'){
+  if(value.key!==undefined||value.type!==undefined||value.name!==undefined)return [value];
+  return Object.entries(value).map(([key,v])=>typeof v==='object'&&v!==null?{key,...v}:{key,value:v});
+ }
  return [];
 }
 function getProducts(root){
@@ -19,7 +22,7 @@ function getProducts(root){
    const p=n.price&&typeof n.price==='object'?n.price:{};
    const rating=n.ratingScore?.averageRating??n.averageRating??n.rating??null;
    const comments=n.ratingScore?.totalCount??n.ratingScore?.commentCount??n.commentCount??n.reviewCount??null;
-   const localProofs=normalizeProofs(n.socialProofs??n.socialProof);
+   const localProofs=[...normalizeProofs(n.socialProof),...normalizeProofs(n.socialProofs)];
    products.set(String(id),{id:String(id),name:String(name),url:n.url||n.productUrl||'',image:n.image||n.bigImage||(Array.isArray(n.images)?(n.images[0]?.url||n.images[0]):'')||'',price:num(p.current??p.discountedPrice??n.currentPrice??n.price),rating:num(rating),comments:num(comments),proofs:localProofs});
   }
   Object.values(n).forEach(v=>{if(v&&typeof v==='object')walk(v)});
@@ -95,7 +98,7 @@ async function scan(){
   for(const p of items){if(proofValue(p.proofs,'cart3'))filled.cart++;if(proofValue(p.proofs,'views24'))filled.views++;if(proofValue(p.proofs,'favorite'))filled.fav++;if(proofValue(p.proofs,'sold3'))filled.sold++;if(proofValue(p.proofs,'inBasket'))filled.inBasket++;}
   const diag=data.scanDiagnostics||{};
    const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.'; const detailInfo=' Ürün detayı: '+(diag.detailProductsWithProof??0)+'/'+(diag.detailProducts??0)+' üründe sosyal veri ('+(diag.detailProofItems??0)+' alan).'+(diag.detailErrors?.length?' Detay hataları: '+diag.detailErrors.slice(0,3).join(' | '):'');
-   const keys=(obj)=>Array.isArray(obj?.socialKeys)?obj.socialKeys.slice(0,12).map(x=>x.key+(x.count>1?' ×'+x.count:'')).join(', ')||'bulunamadı':'—';
+   const keys=(obj)=>{const direct=Array.isArray(obj?.socialKeys)?obj.socialKeys.map(x=>[x.key,x.count]):[];const proofKeys=Object.entries(obj?.socialProofAcrossProducts?.keyCounts||{});const merged=new Map(direct);for(const [k,v] of proofKeys)merged.set(k,Math.max(Number(merged.get(k)||0),Number(v)||0));return [...merged].sort((x,y)=>y[1]-x[1]).slice(0,12).map(([k,v])=>k+(v>1?' ×'+v:'')).join(', ')||'bulunamadı';};
   const detailKeys=diag.detailProofKeys&&typeof diag.detailProofKeys==='object'?Object.keys(diag.detailProofKeys).slice(0,12).join(', ')||'bulunamadı':'—';
   const stateNames=Array.isArray(diag.htmlSocialEvidence?.stateNames)?diag.htmlSocialEvidence.stateNames.join(', ')||'bulunamadı':'—';
   const jsonPaths=(obj)=>Array.isArray(obj?.jsonPaths)?obj.jsonPaths.slice(0,18).map(x=>x.path+(x.sample!==''?' = '+x.sample:'')).join(' ; ')||'bulunamadı':'—';
