@@ -156,8 +156,26 @@ function inspectSocialEvidence(source) {
       if(value&&typeof value==="object")walk(value,next,depth+1);
     }
   };
-  if(parsed){walk(parsed,"",0);findProduct(parsed,"",0);}
+  const socialProofProducts=[];
+  const collectSocial=(node,path,depth)=>{
+    if(!node||typeof node!=="object"||depth>18)return;
+    if(Array.isArray(node)){node.slice(0,250).forEach((v,i)=>collectSocial(v,path+"["+i+"]",depth+1));return;}
+    if(Object.prototype.hasOwnProperty.call(node,"socialProof")){
+      let proof=node.socialProof;
+      let serialized="";
+      try{serialized=JSON.stringify(proof).slice(0,900);}catch(_){serialized=String(proof).slice(0,900);}
+      socialProofProducts.push({id:String(node.id??node.productId??node.contentId??""),name:String(node.name??node.title??"").slice(0,80),path:path+".socialProof",value:serialized});
+    }
+    for(const [key,value] of Object.entries(node))if(value&&typeof value==="object")collectSocial(value,path?path+"."+key:key,depth+1);
+  };
+  if(parsed){walk(parsed,"",0);findProduct(parsed,"",0);collectSocial(parsed,"",0);}
+  const proofKeyCounts={};
+  for(const item of socialProofProducts){
+    try{const parsedProof=JSON.parse(item.value);if(Array.isArray(parsedProof))for(const entry of parsedProof){if(entry&&entry.key)proofKeyCounts[entry.key]=(proofKeyCounts[entry.key]||0)+1;}}
+    catch(_){}
+  }
   return {
+    socialProofAcrossProducts:{productCount:socialProofProducts.length,keyCounts:proofKeyCounts,samples:socialProofProducts.slice(0,12)},
     socialKeys:Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,35).map(([key,count])=>({key,count})),
     stateNames:states,
     jsonPaths:Object.entries(paths).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([path,count])=>({path,count,sample:samples[path]??""})),
