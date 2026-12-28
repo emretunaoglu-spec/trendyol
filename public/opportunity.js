@@ -282,11 +282,12 @@ function initProfitCalculator(){
  calculateProfit();
 }
 function init(){
- const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel):not(#profitPanel)')];
+ const tabs=document.querySelectorAll('[data-app-tab]'),legacy=[...document.querySelectorAll('body > main > .panel:not(#opportunityPanel):not(#profitPanel):not(#autoScanPanel)')];
  const headings={
   legacy:['Akıllı Excel Hazırlayıcı','Kaynak ürünlerini ve Trendyol kategori şablonunu eşleştir; beden ve barkod varyantlarını hazırla.'],
   opportunity:['Trendyol Fırsat Bulucu','Ürün performansını karşılaştır, yükselen ilanları keşfet ve doğrulanmış verilerle karar ver.'],
-  profit:['Kâr Analizi','Komisyon, kampanya, kargo ve ürün maliyetini düşerek satış başına kalan tutarı hesapla.']
+  profit:['Kâr Analizi','Komisyon, kampanya, kargo ve ürün maliyetini düşerek satış başına kalan tutarı hesapla.'],
+  autoscan:['Otomatik Tarama','Trendyol arama veya kategori bağlantısını ekle; ürün listesini doğrudan ET üzerinden taramayı dene.']
  };
  tabs.forEach(b=>b.addEventListener('click',()=>{
   const target=b.dataset.appTab;
@@ -294,6 +295,7 @@ function init(){
   legacy.forEach(p=>p.hidden=target!=='legacy');
   $('opportunityPanel').hidden=target!=='opportunity';
   $('profitPanel').hidden=target!=='profit';
+  $('autoScanPanel').hidden=target!=='autoscan';
   const excelHero=$('excelModuleHero');if(excelHero)excelHero.hidden=target!=='legacy';
   $('mainHeading').textContent=headings[target][0];
   $('mainSubheading').textContent=headings[target][1];
