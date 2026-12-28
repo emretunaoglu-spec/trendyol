@@ -259,8 +259,8 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 @media(max-width:760px){.module-hero,.pm-hero{padding:19px 17px!important;margin-bottom:14px!important}.module-hero h2,.pm-hero h2{font-size:22px!important}}
 
 
-/* Fırsat Bulucu açıkken Excel modülünün tanıtım başlığını gizle */
-body:has(#opportunityPanel:not([hidden])) #excelModuleHero{display:none!important}
+/* Modül başlığı, sekme durumuna göre JS tarafından gizlenir */
+#excelModuleHero[hidden]{display:none!important}
 
 /* Fırsat Bulucu sonuç alanı — sade ET analiz görünümü */
 #opportunityPanel .pm-kpis{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
