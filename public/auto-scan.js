@@ -32,31 +32,39 @@ function getProducts(root){
  }
  return [...products.values()];
 }
-function proofValue(proofs,pattern){
- const p=proofs.find(x=>{
-  const key=String(x?.key??x?.type??x?.name??'').toLowerCase().replace(/[^a-z0-9]/g,'');
-  if(!key)return false;
-  const value=String(x?.value??x?.displayValue??x?.count??x?.countLabel??x?.labelText??'');
-  const text=(String(x?.description??x?.displayName??x?.label??'')+' '+value).toLocaleLowerCase('tr');
-  if(pattern.test('favoritecount'))return /(?:^|favoritecount|favouritecount|bookmarkcount)/.test(key);
-  if(pattern.test('basketcount')&&/basketcountl3d|addtobasketl3d|cartcountl3d/.test(key))return true;
-  if(pattern.test('viewcount24h'))return /viewcount24h|viewcountl24h|impressioncount24h/.test(key)||(/pageviewcountlabel|viewcountlabel/.test(key)&&/24\s*saat/.test(text));
-  if(pattern.test('inbasket'))return /inbasket|incart|basketquantity|cartquantity|currentbasketcount|basketcountlabel/.test(key);
-  if(pattern.test('ordercountl3d'))return /ordercountl3d|soldcountl3d|salescountl3d/.test(key)||(/ordercountlabel|ordercount|salescount|soldcount/.test(key)&&/3\s*g[uü]n/.test(text));
-  return false;
- });
- if(!p)return null;
- const value=p.value??p.displayValue??p.count??p.countLabel??p.labelText??null;
- return value===null?null:{value:String(value),label:p.description||p.displayName||p.label||p.key||''};
+function proofValue(proofs,kind){
+ const normalize=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+ const has3d=label=>/(?:3\\s*g[uü]n|son\\s*3\\s*g[uü]n|last\\s*3\\s*days)/i.test(String(label??''));
+ const has24h=label=>/(?:24\\s*saat|son\\s*24\\s*saat|24\\s*hours)/i.test(String(label??''));
+ const matches={
+  favorite:key=>/^(?:favoritecount|favouritecount|bookmarkcount)$/.test(key),
+  cart3:key=>/^(?:basketcountl3d|basketcount3d|addtobasketl3d|cartcountl3d|addtocartl3d)$/.test(key),
+  views24:key=>/^(?:viewcount24h|viewcountl24h|pageviewcount24h|impressioncount24h)$/.test(key),
+  inBasket:key=>/^(?:inbasket|incart|basketquantity|cartquantity|currentbasketcount|basketproductcount)$/.test(key),
+  sold3:key=>/^(?:ordercountl3d|soldcountl3d|salescountl3d|ordercount3d|soldcount3d|salescount3d)$/.test(key)
+ };
+ for(const p of proofs){
+  const key=normalize(p?.key??p?.type??p?.name);
+  const label=[p?.description,p?.displayName,p?.label,p?.labelText].filter(Boolean).join(' ');
+  const value=p?.value??p?.displayValue??p?.count??p?.countLabel??p?.labelText??null;
+  if(value===null)continue;
+  let ok=matches[kind]?.(key)===true;
+  // Generic labels are accepted only when their period is explicit.
+  if(!ok&&kind==='cart3'&&/^(?:basketcount|cartcount|addtobasketcount|addtocartcount)$/.test(key))ok=has3d(label);
+  if(!ok&&kind==='views24'&&/^(?:viewcount|pageviewcount|impressioncount)$/.test(key))ok=has24h(label);
+  if(!ok&&kind==='sold3'&&/^(?:ordercount|salescount|soldcount)$/.test(key))ok=has3d(label);
+  if(ok)return {value:String(value),label:label||String(p?.key??key)};
+ }
+ return null;
 }
 function render(items){
  const body=$('autoScanBody');if(!body)return;
  body.innerHTML=items.length?items.map(p=>{
-  const cart3=proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i);
-  const views24=proofValue(p.proofs,/view.*l24h|view.*24h|impression.*24h/i);
-  const inBasket=proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|currentbasketcount|basketcountlabel/i);
-  const fav=proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i);
-  const sold3=proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i);
+  const cart3=proofValue(p.proofs,'cart3');
+  const views24=proofValue(p.proofs,'views24');
+  const inBasket=proofValue(p.proofs,'inBasket');
+  const fav=proofValue(p.proofs,'favorite');
+  const sold3=proofValue(p.proofs,'sold3');
   const metric=(m)=>m?'<span title="'+esc(m.label||'Kaynak alan: '+m.value)+'">'+esc(m.value)+'</span>':'—';
   const href=p.url?(p.url.startsWith('http')?p.url:'https://www.trendyol.com'+p.url):'https://www.trendyol.com/p-'+encodeURIComponent(p.id);
   const ratingText=p.rating===null?'—':p.rating.toLocaleString('tr-TR',{minimumFractionDigits:1,maximumFractionDigits:1});
@@ -84,7 +92,7 @@ async function scan(){
   render(items);
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
   const filled={cart:0,views:0,fav:0,sold:0,inBasket:0};
-  for(const p of items){if(proofValue(p.proofs,/basketcount|basket.*l3d|cart.*l3d|add.*basket.*l3d/i))filled.cart++;if(proofValue(p.proofs,/viewcount24h|view.*24h|impression.*24h/i))filled.views++;if(proofValue(p.proofs,/favoritecount|favouritecount|bookmarkcount/i))filled.fav++;if(proofValue(p.proofs,/ordercountl3d|order.*l3d|sold.*l3d/i))filled.sold++;if(proofValue(p.proofs,/inbasket|incart|basketquantity|cartquantity|basketproductcount|currentbasketcount/i))filled.inBasket++;}
+  for(const p of items){if(proofValue(p.proofs,'cart3'))filled.cart++;if(proofValue(p.proofs,'views24'))filled.views++;if(proofValue(p.proofs,'favorite'))filled.fav++;if(proofValue(p.proofs,'sold3'))filled.sold++;if(proofValue(p.proofs,'inBasket'))filled.inBasket++;}
   const diag=data.scanDiagnostics||{};
    const htmlInfo=diag.htmlFetch==='ok'?' HTML kartı: '+(diag.htmlCards??'?')+' · HTML sosyal kanıtı: '+(diag.htmlProofItems??'?')+'.':' HTML ek veri durumu: '+(diag.htmlHttpStatus?'HTTP '+diag.htmlHttpStatus:diag.htmlFetch||'bilinmiyor')+'.'; const detailInfo=' Ürün detayı: '+(diag.detailProductsWithProof??0)+'/'+(diag.detailProducts??0)+' üründe sosyal veri ('+(diag.detailProofItems??0)+' alan).'+(diag.detailErrors?.length?' Detay hataları: '+diag.detailErrors.slice(0,3).join(' | '):'');
    const keys=(obj)=>Array.isArray(obj?.socialKeys)?obj.socialKeys.slice(0,12).map(x=>x.key+(x.count>1?' ×'+x.count:'')).join(', ')||'bulunamadı':'—';
