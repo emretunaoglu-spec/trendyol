@@ -523,6 +523,30 @@ export default {
       }
     }
     if (!(await validSession(request, secret))) return loginPage();
+    if (url.pathname === "/_api/snapshots/capture" && request.method === "POST") {
+      if (!env.DB) return Response.json({ error: "D1 DB binding yapılandırılmamış." }, { status: 503 });
+      try {
+        const payload = await request.json();
+        const products = Array.isArray(payload.products) ? payload.products : [];
+        if (!products.length || products.length > 500) return Response.json({ error: "Ürün listesi boş veya sınırı aşıyor." }, { status: 400 });
+        const capturedAt = new Date().toISOString();
+        const statements = [];
+        for (const p of products) {
+          const id = String(p.id ?? "").trim();
+          if (!/^\\d{6,}$/.test(id)) continue;
+          const favorite = parseFavoriteRaw(p.favorite_raw ?? null);
+          const review = p.comments === null || p.comments === undefined || p.comments === "" ? null : Number(p.comments);
+          const price = p.price === null || p.price === undefined || p.price === "" ? null : Number(p.price);
+          statements.push(env.DB.prepare("INSERT INTO product_snapshots (product_id,captured_at,favorite_raw,favorite_num,review_count,price_num,is_sold_out) VALUES (?,?,?,?,?,?,?)")
+            .bind(id,capturedAt,favorite.raw,favorite.num,Number.isFinite(review)?Math.max(0,Math.trunc(review)):null,Number.isFinite(price)?price:null,0));
+        }
+        if (!statements.length) return Response.json({ error: "Geçerli ürün ID'si bulunamadı." }, { status: 400 });
+        for (let i=0;i<statements.length;i+=40) await env.DB.batch(statements.slice(i,i+40));
+        return Response.json({ ok: true, inserted: statements.length, captured_at: capturedAt }, { headers: { "Cache-Control": "no-store" } });
+      } catch (error) {
+        return Response.json({ error: "D1 kayıt hatası.", detail: String(error).slice(0,180) }, { status: 400 });
+      }
+    }
     if (url.pathname === "/_api/social-probe") {
       if (request.method !== "GET") {
         return Response.json({ error: "Yalnızca GET isteği desteklenir." }, { status: 405, headers: { "Cache-Control": "no-store" } });
@@ -688,11 +712,9 @@ export default {
         }
         } else {
           const parsed = JSON.parse(body);
-          let snapshotCapture = { saved: 0, reason: "D1 kaydı yapılamadı" };
-          try { snapshotCapture = await captureSearchSnapshots(env.DB, parsed); }
-          catch (captureError) { snapshotCapture = { saved: 0, reason: String(captureError).slice(0, 160) }; }
+          const snapshotCapture = { saved: 0, reason: "Tarayıcıdan doğrulanmış ürün verisi bekleniyor" };
           parsed.scanDiagnostics = {
-            buildVersion: "v1.3.3-auto-snapshot-recursive",
+            buildVersion: "v1.3.4-browser-snapshot-capture",
             detailFetch: "disabled",
             socialProofApi: "disabled",
             htmlFetch: "disabled",
