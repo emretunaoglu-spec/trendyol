@@ -19,7 +19,7 @@ function getProducts(root){
    const p=n.price&&typeof n.price==='object'?n.price:{};
    const rating=n.ratingScore?.averageRating??n.averageRating??n.rating??null;
    const comments=n.ratingScore?.totalCount??n.ratingScore?.commentCount??n.commentCount??n.reviewCount??null;
-   const localProofs=normalizeProofs(n.socialProofs??n.socialProof??n.badges);
+   const localProofs=normalizeProofs(n.socialProofs??n.socialProof);
    products.set(String(id),{id:String(id),name:String(name),url:n.url||n.productUrl||'',image:n.image||n.bigImage||(Array.isArray(n.images)?(n.images[0]?.url||n.images[0]):'')||'',price:num(p.current??p.discountedPrice??n.currentPrice??n.price),rating:num(rating),comments:num(comments),proofs:localProofs});
   }
   Object.values(n).forEach(v=>{if(v&&typeof v==='object')walk(v)});
@@ -33,10 +33,19 @@ function getProducts(root){
  return [...products.values()];
 }
 function proofValue(proofs,pattern){
- const p=proofs.find(x=>pattern.test([x?.key,x?.type,x?.name,x?.id,x?.testId,x?.dataTestId,x?.label,x?.description].filter(Boolean).join(' ')));
+ const p=proofs.find(x=>{
+  const key=String(x?.key??x?.type??'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  if(!key)return false;
+  if(key==='favoritecount'||key==='favouritecount'||key==='bookmarkcount')return pattern.test('favoritecount');
+  if(key==='basketcount'||key==='basketcountl3d'||key==='addtobasketl3d'||key==='cartcountl3d')return pattern.test('basketcount');
+  if(key==='viewcount24h'||key==='viewcountl24h'||key==='impressioncount24h')return pattern.test('viewcount24h');
+  if(key==='inbasket'||key==='incart'||key==='basketquantity'||key==='cartquantity'||key==='currentbasketcount')return pattern.test('inbasket');
+  if(key==='ordercountl3d'||key==='soldcountl3d'||key==='salescountl3d')return pattern.test('ordercountl3d');
+  return false;
+ });
  if(!p)return null;
- const value=p.value??p.displayValue??p.count??p.countLabel??p.labelText??p.description??p.text??null;
- return value===null?null:{value:String(value),label:p.description||p.displayName||p.label||p.text||p.key||''};
+ const value=p.value??p.displayValue??p.count??p.countLabel??p.labelText??null;
+ return value===null?null:{value:String(value),label:p.description||p.displayName||p.label||p.key||''};
 }
 function render(items){
  const body=$('autoScanBody');if(!body)return;
