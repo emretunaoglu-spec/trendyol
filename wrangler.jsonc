@@ -10,5 +10,12 @@
   },
   "placement": {
     "mode": "smart"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "trendyol-snapshots",
+      "database_id": "10f53b84-cdad-435d-bf75-505a9ce50953"
+    }
+  ]
 }
