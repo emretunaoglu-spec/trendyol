@@ -1,5 +1,6 @@
 const COOKIE_NAME = "ty_auth";
 const SESSION_SECONDS = 12 * 60 * 60;
+const ENABLE_DETAIL_FETCH = false;
 
 function b64url(bytes) {
   let binary = "";
@@ -353,6 +354,62 @@ async function fetchProductDetailProofs(ids) {
   }
   return {byId,diagnostics:{detailFetch:'completed',detailProducts:ids.length,detailProductsWithProof:Object.keys(byId).length,detailProofItems:proofItems,detailProofKeys:keys,detailErrors:errors}};
 }
+
+function parseFavoriteRaw(raw) {
+  if (raw === null || raw === undefined || raw === "") return { raw: null, num: null };
+  const text = String(raw).trim().replace(/\\s/g, "");
+  const match = text.match(/^([0-9.,]+)(k|m|mn|bin)?\\+?$/i);
+  if (!match) return { raw: text, num: null };
+  let value = match[1];
+  if (value.includes(",") && value.includes(".")) value = value.lastIndexOf(",") > value.lastIndexOf(".") ? value.replace(/\\./g, "").replace(",", ".") : value.replace(/,/g, "");
+  else if (value.includes(",")) value = value.replace(",", ".");
+  const n = Number(value);
+  if (!Number.isFinite(n)) return { raw: text, num: null };
+  const suffix = (match[2] || "").toLowerCase();
+  const multiplier = suffix === "k" || suffix === "bin" ? 1000 : suffix === "m" || suffix === "mn" ? 1000000 : 1;
+  return { raw: text, num: Math.round(n * multiplier), rounded: !!suffix };
+}
+function snapshotMetrics(rows) {
+  const byId = new Map();
+  for (const row of rows) {
+    if (!byId.has(row.product_id)) byId.set(row.product_id, []);
+    byId.get(row.product_id).push(row);
+  }
+  const result = {};
+  for (const [id, list] of byId) {
+    list.sort((a,b) => String(b.captured_at).localeCompare(String(a.captured_at)));
+    const current = list[0], previous = list[1] || null;
+    const now = Date.parse(String(current.captured_at).replace(" ", "T") + (String(current.captured_at).endsWith("Z") ? "" : "Z"));
+    const candidates = list.slice(1).map(r => ({r, age: now - Date.parse(String(r.captured_at).replace(" ", "T") + (String(r.captured_at).endsWith("Z") ? "" : "Z"))}))
+      .filter(x => x.age >= 60*3600000 && x.age <= 84*3600000)
+      .sort((a,b) => Math.abs(a.age-72*3600000)-Math.abs(b.age-72*3600000));
+    const threeDay = candidates[0]?.r || null;
+    const favDelta = previous && current.favorite_num !== null && previous.favorite_num !== null ? current.favorite_num - previous.favorite_num : null;
+    const roundedRaw = /(?:k|m|mn|bin)\\+?$/i.test(String(current.favorite_raw || "")) || /(?:k|m|mn|bin)\\+?$/i.test(String(previous?.favorite_raw || ""));
+    const reviewDelta = threeDay && current.review_count !== null && threeDay.review_count !== null ? current.review_count - threeDay.review_count : null;
+    const priceDelta = previous && current.price_num !== null && previous.price_num !== null ? current.price_num - previous.price_num : null;
+    result[id] = {
+      current, favorite_change: favDelta === null ? "Geçmiş birikiyor" : roundedRaw && favDelta === 0 ? "Değişim eşiği altında" : (favDelta > 0 ? "+" : "") + favDelta,
+      favorite_delta: roundedRaw && favDelta === 0 ? null : favDelta,
+      review_change: reviewDelta === null ? "Geçmiş birikiyor" : (reviewDelta > 0 ? "+" : "") + reviewDelta,
+      review_delta: reviewDelta,
+      price_change: priceDelta === null ? "Geçmiş birikiyor" : (priceDelta > 0 ? "+" : "") + priceDelta.toFixed(2) + " TL",
+      price_delta: priceDelta,
+      baseline_at: threeDay?.captured_at || null,
+      previous_at: previous?.captured_at || null
+    };
+  }
+  return result;
+}
+async function readSnapshotMetrics(db, ids) {
+  if (!db) throw new Error("D1 veritabanı bağlantısı (DB) henüz yapılandırılmadı.");
+  if (!ids.length) return {};
+  const placeholders = ids.map(() => "?").join(",");
+  const rows = await db.prepare("SELECT product_id,captured_at,favorite_raw,favorite_num,review_count,price_num,is_sold_out FROM product_snapshots WHERE product_id IN ("+placeholders+") AND captured_at >= datetime('now','-8 days') ORDER BY product_id,captured_at DESC")
+    .bind(...ids).all();
+  return snapshotMetrics(rows.results || []);
+}
+
 export default {
   async fetch(request, env) {
     if (!env.APP_PASSWORD) return new Response("Kurulum eksik: Cloudflare ayarlarından APP_PASSWORD gizli değişkenini ekleyin.", { status: 503 });
@@ -375,6 +432,36 @@ export default {
         "Location": "/",
         "Set-Cookie": COOKIE_NAME + "=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0"
       }});
+    }
+
+    if (url.pathname === "/_api/snapshots/ingest" && request.method === "POST") {
+      const expected = env.SNAPSHOT_INGEST_TOKEN || "";
+      const supplied = request.headers.get("X-Ingest-Token") || "";
+      if (!expected || supplied.length !== expected.length || supplied !== expected) {
+        return Response.json({ error: "Yetkisiz veri aktarımı." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+      }
+      if (!env.DB) return Response.json({ error: "D1 DB binding yapılandırılmamış." }, { status: 503 });
+      try {
+        const payload = await request.json();
+        const products = Array.isArray(payload.products) ? payload.products : [];
+        if (!products.length || products.length > 500) return Response.json({ error: "1–500 ürün içeren products dizisi gerekli." }, { status: 400 });
+        const capturedAt = new Date().toISOString();
+        const statements = [];
+        for (const p of products) {
+          const id = String(p.product_id ?? p.id ?? "").trim();
+          if (!/^\\d{6,}$/.test(id)) continue;
+          const favorite = parseFavoriteRaw(p.favorite_raw ?? p.favorite_count ?? null);
+          const review = p.review_count === null || p.review_count === undefined || p.review_count === "" ? null : Number(p.review_count);
+          const price = p.price_num === null || p.price_num === undefined || p.price_num === "" ? null : Number(p.price_num);
+          statements.push(env.DB.prepare("INSERT INTO product_snapshots (product_id,captured_at,favorite_raw,favorite_num,review_count,price_num,is_sold_out) VALUES (?,?,?,?,?,?,?)")
+            .bind(id,capturedAt,favorite.raw,favorite.num,Number.isFinite(review)?Math.max(0,Math.trunc(review)):null,Number.isFinite(price)?price:null,p.is_sold_out?1:0));
+        }
+        if (!statements.length) return Response.json({ error: "Geçerli ürün ID'si bulunamadı." }, { status: 400 });
+        for (let i=0;i<statements.length;i+=40) await env.DB.batch(statements.slice(i,i+40));
+        return Response.json({ ok: true, inserted: statements.length, captured_at: capturedAt }, { headers: { "Cache-Control": "no-store" } });
+      } catch (error) {
+        return Response.json({ error: "Snapshot kaydı başarısız.", detail: String(error).slice(0,180) }, { status: 400 });
+      }
     }
     if (!(await validSession(request, secret))) return loginPage();
     if (url.pathname === "/_api/social-probe") {
@@ -439,6 +526,17 @@ export default {
         }, { status: 502, headers: { "Cache-Control": "no-store" } });
       }
     }
+
+    if (url.pathname === "/_api/snapshots" && request.method === "GET") {
+      if (!env.DB) return Response.json({ error: "D1 DB binding yapılandırılmamış." }, { status: 503 });
+      const ids = [...new Set((url.searchParams.get("ids") || "").split(",").map(x=>x.trim()).filter(x=>/^\\d{6,}$/.test(x)))].slice(0,200);
+      try {
+        const metrics = await readSnapshotMetrics(env.DB, ids);
+        return Response.json({ metrics }, { headers: { "Cache-Control": "no-store" } });
+      } catch (error) {
+        return Response.json({ error: "Snapshot geçmişi okunamadı.", detail: String(error).slice(0,180) }, { status: 500 });
+      }
+    }
     if (url.pathname === "/_api/trendyol-search" && request.method === "GET") {
       const q = (url.searchParams.get("q") || "").trim();
       const category = (url.searchParams.get("category") || "").trim();
@@ -477,6 +575,7 @@ export default {
         }
         // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
+        if (ENABLE_DETAIL_FETCH) {
         const scanDiagnostics = { buildVersion: "v1.2.0-social-proof-api-and-snake-case", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
@@ -527,6 +626,11 @@ export default {
           enrichedBody = JSON.stringify(parsed);
         } catch (error) {
           try { const parsed = JSON.parse(enrichedBody); parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), detailFetch: 'failed', detailError: String(error).slice(0,160) }; enrichedBody = JSON.stringify(parsed); } catch (_) {}
+        }
+        } else {
+          const parsed = JSON.parse(body);
+          parsed.scanDiagnostics = { buildVersion: "v1.3.0-d1-snapshots", detailFetch: "disabled", socialProofApi: "disabled", htmlFetch: "disabled" };
+          enrichedBody = JSON.stringify(parsed);
         }
         return new Response(enrichedBody, {
           status: upstream.status,
