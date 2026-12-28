@@ -220,10 +220,17 @@ async function fetchProductDetailProofs(ids) {
     const batch=ids.slice(i,i+4);
     const results=await Promise.all(batch.map(async id=>{
       try {
-        const endpoint='https://public.trendyol.com/discovery-web-productgw-service/api/productDetail/'+encodeURIComponent(id)+'?sav=false&storefrontId=1&culture=tr-TR&linearVariants=true&isLegalRequirementConfirmed=false';
-        const response=await fetch(endpoint,{headers:{'Accept':'application/json, text/plain, */*','Accept-Language':'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7','Cookie':'countryCode=TR; language=tr; storefrontId=1','Origin':'https://www.trendyol.com','Referer':'https://www.trendyol.com/','User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'}});
-        if(!response.ok)return {id,error:'HTTP '+response.status};
-        return {id,proofs:extractDetailProofs(await response.json())};
+        const path='/discovery-web-productgw-service/api/productDetail/'+encodeURIComponent(id)+'?sav=false&storefrontId=1&culture=tr-TR&linearVariants=true&isLegalRequirementConfirmed=false';
+        const hosts=['https://public.trendyol.com','https://public-mdc.trendyol.com','https://public-sdc.trendyol.com'];
+        const failures=[];
+        for(const host of hosts){
+          try{
+            const response=await fetch(host+path,{signal:AbortSignal.timeout(10000),headers:{'Accept':'application/json, text/plain, */*','Accept-Language':'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7','Cookie':'countryCode=TR; language=tr; storefrontId=1','Origin':'https://www.trendyol.com','Referer':'https://www.trendyol.com/','User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'}});
+            if(!response.ok){failures.push(host.replace('https://','')+' HTTP '+response.status);continue;}
+            return {id,proofs:extractDetailProofs(await response.json()),source:host};
+          }catch(error){failures.push(host.replace('https://','')+' '+String(error).slice(0,70));}
+        }
+        return {id,error:failures.join(' | ')||'Ürün detayı alınamadı'};
       } catch(e){return {id,error:String(e).slice(0,120)};}
     }));
     for(const item of results){
