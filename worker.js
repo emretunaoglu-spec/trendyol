@@ -110,6 +110,57 @@ function extractCardProofs(html) {
   }
   return { byId: result, diagnostics: { htmlCards: cards.length, htmlCardsWithId: Object.keys(result).length, htmlProofItems: proofCount, htmlProofKeys: keys } };
 }
+function collectProductIds(root) {
+  const ids = new Set();
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    const id = node.id ?? node.productId ?? node.contentId;
+    if (id !== undefined && /^\\d{6,}$/.test(String(id)) && (node.name || node.title)) ids.add(String(id));
+    Object.values(node).forEach(v => { if (v && typeof v === 'object') walk(v); });
+  };
+  walk(root); return [...ids].slice(0, 50);
+}
+function extractDetailProofs(root) {
+  const out = [], seen = new Set();
+  const wanted = /basketcount|favoritecount|favouritecount|bookmarkcount|ordercountl3d|pageviewcount|viewcountlabel|viewcount|impressioncount/i;
+  const flatten = (node, prefix) => {
+    if (node === null || node === undefined) return;
+    if (typeof node !== 'object') { if (wanted.test(prefix)) out.push({key:prefix,value:String(node),description:String(node)}); return; }
+    if (Array.isArray(node)) { node.forEach((v,i)=>flatten(v,prefix+'['+i+']')); return; }
+    Object.entries(node).forEach(([k,v])=>flatten(v,prefix?prefix+'.'+k:k));
+  };
+  const walk = node => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    Object.entries(node).forEach(([k,v])=>{
+      if (/social.?proof/i.test(k)) flatten(v,'');
+      else if (wanted.test(k) && (typeof v !== 'object' || v === null)) flatten(v,k);
+      if (v && typeof v === 'object') walk(v);
+    });
+  };
+  walk(root);
+  return out.filter(p=>{const k=p.key+'|'+p.value;if(seen.has(k))return false;seen.add(k);return true;});
+}
+async function fetchProductDetailProofs(ids) {
+  const byId={}, errors=[], keys={}; let proofItems=0;
+  for(let i=0;i<ids.length;i+=4){
+    const batch=ids.slice(i,i+4);
+    const results=await Promise.all(batch.map(async id=>{
+      try {
+        const endpoint='https://public.trendyol.com/discovery-web-productgw-service/api/productDetail/'+encodeURIComponent(id)+'?sav=false&storefrontId=1&culture=tr-TR&linearVariants=true&isLegalRequirementConfirmed=false';
+        const response=await fetch(endpoint,{headers:{'Accept':'application/json, text/plain, */*','Accept-Language':'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7','Cookie':'countryCode=TR; language=tr; storefrontId=1','Origin':'https://www.trendyol.com','Referer':'https://www.trendyol.com/','User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'}});
+        if(!response.ok)return {id,error:'HTTP '+response.status};
+        return {id,proofs:extractDetailProofs(await response.json())};
+      } catch(e){return {id,error:String(e).slice(0,120)};}
+    }));
+    for(const item of results){
+      if(item.error){if(errors.length<8)errors.push(item.id+': '+item.error);continue;}
+      if(item.proofs.length){byId[item.id]=item.proofs;proofItems+=item.proofs.length;item.proofs.forEach(p=>keys[p.key]=(keys[p.key]||0)+1);}
+    }
+  }
+  return {byId,diagnostics:{detailFetch:'completed',detailProducts:ids.length,detailProductsWithProof:Object.keys(byId).length,detailProofItems:proofItems,detailProofKeys:keys,detailErrors:errors}};
+}
 export default {
   async fetch(request, env) {
     if (!env.APP_PASSWORD) return new Response("Kurulum eksik: Cloudflare ayarlarından APP_PASSWORD gizli değişkenini ekleyin.", { status: 503 });
@@ -204,6 +255,15 @@ export default {
         }
         if (scanDiagnostics.htmlFetch !== "ok") {
           try { const parsed = JSON.parse(enrichedBody); parsed.scanDiagnostics = scanDiagnostics; enrichedBody = JSON.stringify(parsed); } catch (_) {}
+        }
+        try {
+          const parsed = JSON.parse(enrichedBody);
+          const detail = await fetchProductDetailProofs(collectProductIds(parsed));
+          parsed.socialProofs = { ...(parsed.socialProofs || {}), ...detail.byId };
+          parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), ...detail.diagnostics };
+          enrichedBody = JSON.stringify(parsed);
+        } catch (error) {
+          try { const parsed = JSON.parse(enrichedBody); parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), detailFetch: 'failed', detailError: String(error).slice(0,160) }; enrichedBody = JSON.stringify(parsed); } catch (_) {}
         }
         return new Response(enrichedBody, {
           status: upstream.status,
