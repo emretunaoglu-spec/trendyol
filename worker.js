@@ -182,6 +182,41 @@ function inspectSocialEvidence(source) {
     firstProductSchema
   };
 }
+async function inspectProductPageEvidence(products) {
+  const terms = ["basket_count_label","basketCountLabel","order_count_label","orderCountLabel","view_count_label","viewCountLabel","socialProof","favoriteCount","sepete ekle","kişinin sepetinde","görüntülenme"];
+  const targets = (Array.isArray(products) ? products : []).slice(0, 3);
+  const results = await Promise.all(targets.map(async product => {
+    const id = String(product.id ?? product.contentId ?? "");
+    const path = String(product.url || product.productUrl || "");
+    if (!path) return { id, status: "no_product_url" };
+    const targetUrl = path.startsWith("http") ? path : "https://www.trendyol.com" + (path.startsWith("/") ? path : "/" + path);
+    try {
+      const response = await fetch(targetUrl, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(12000),
+        headers: {
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+          "Accept-Language": "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7",
+          "Cookie": "countryCode=TR; language=tr; storefrontId=1",
+          "Referer": "https://www.trendyol.com/",
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+        }
+      });
+      const html = await response.text();
+      const lower = html.toLowerCase();
+      const hits = {};
+      for (const term of terms) {
+        const index = lower.indexOf(term.toLowerCase());
+        if (index >= 0) hits[term] = html.slice(Math.max(0, index - 180), Math.min(html.length, index + term.length + 260)).replace(/\s+/g, " ").slice(0, 460);
+      }
+      const scripts = [...html.matchAll(/<script\b[^>]*\bid=["']([^"']+)["'][^>]*>/gi)].slice(0, 30).map(x => x[1]);
+      return { id, status: response.status, contentType: response.headers.get("Content-Type") || "", htmlLength: html.length, hits, scriptIds: scripts };
+    } catch (error) {
+      return { id, error: String(error).slice(0, 180) };
+    }
+  }));
+  return results;
+}
 function collectProductIds(root) {
   const ids = new Set();
   const walk = node => {
@@ -370,7 +405,7 @@ export default {
         }
         // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
-        const scanDiagnostics = { buildVersion: "v1.0.9-detail-gateway-fallback", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
+        const scanDiagnostics = { buildVersion: "v1.1.0-product-page-evidence", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
           const page = await fetch(pageUrl, {
@@ -408,6 +443,8 @@ export default {
         try {
           const parsed = JSON.parse(enrichedBody);
           parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || {}), searchJsonEvidence: inspectSocialEvidence(body) };
+          const pageProducts = Array.isArray(parsed?.result?.products) ? parsed.result.products : [];
+          parsed.scanDiagnostics.productPageEvidence = await inspectProductPageEvidence(pageProducts);
           const detail = await fetchProductDetailProofs(collectProductIds(parsed));
           parsed.socialProofs = { ...(parsed.socialProofs || {}), ...detail.byId };
           parsed.scanDiagnostics = { ...(parsed.scanDiagnostics || scanDiagnostics), ...detail.diagnostics };
