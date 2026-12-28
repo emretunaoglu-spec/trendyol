@@ -79,7 +79,7 @@ async function scan(){
    const keys=(obj)=>Array.isArray(obj?.socialKeys)?obj.socialKeys.slice(0,12).map(x=>x.key+(x.count>1?' ×'+x.count:'')).join(', ')||'bulunamadı':'—';
   const detailKeys=diag.detailProofKeys&&typeof diag.detailProofKeys==='object'?Object.keys(diag.detailProofKeys).slice(0,12).join(', ')||'bulunamadı':'—';
   const stateNames=Array.isArray(diag.htmlSocialEvidence?.stateNames)?diag.htmlSocialEvidence.stateNames.join(', ')||'bulunamadı':'—';
-  const sourceInfo='\\nKaynak teşhisi — Arama JSON: '+keys(diag.searchJsonEvidence)+' | HTML: '+keys(diag.htmlSocialEvidence)+' | Gömülü state: '+stateNames+' | Ürün detayı anahtarları: '+detailKeys+'.';
+  const sourceInfo='\nKaynak teşhisi — Arama JSON: '+keys(diag.searchJsonEvidence)+' | HTML: '+keys(diag.htmlSocialEvidence)+' | Gömülü state: '+stateNames+' | Ürün detayı anahtarları: '+detailKeys+'.';
   status.textContent=items.length+' ürün bulundu. Veri bulunan ürün sayısı: Sepet 3 gün '+filled.cart+'/'+items.length+' · Favori '+filled.fav+'/'+items.length+' · Satış 3 gün '+filled.sold+'/'+items.length+' · Sepette '+filled.inBasket+'/'+items.length+'. Görüntüleme 24 saat için doğrulanmış alan bulunamadı.'+htmlInfo+detailInfo+sourceInfo;
  }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
