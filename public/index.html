@@ -353,6 +353,32 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 #opportunityPanel .op-main-table .pm-comment{max-width:280px!important;text-align:center!important;white-space:normal!important}
 #opportunityPanel .op-main-table .pm-score-cell{text-align:center!important}
 
+ 
+/* Isolated automatic scan workspace */
+.app-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#autoScanPanel .auto-scan-form{padding:18px;border:1px solid #e9edf2;background:#fbfcfd}
+#autoScanPanel .auto-scan-form>label{display:block;margin-bottom:8px;font-size:12px;font-weight:700;color:#465368}
+#autoScanPanel .auto-scan-input-row{display:flex;gap:9px}
+#autoScanPanel .auto-scan-input-row input{min-width:0;flex:1}
+#autoScanPanel .auto-scan-input-row button{white-space:nowrap;background:#202d40;color:#fff}
+#autoScanPanel .auto-scan-form .hint{margin:9px 0 0}
+#autoScanPanel .auto-scan-summary{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:15px 0;padding:12px 14px;background:#f7f8fa;border:1px solid #e9edf2}
+#autoScanPanel .auto-scan-summary b{font-size:13px;color:#344256}
+#autoScanPanel .auto-scan-summary span{font-size:12px;color:#697689;white-space:pre-wrap}
+#autoScanPanel .auto-scan-table-wrap{overflow:auto;border:1px solid #e8ecf1}
+#autoScanPanel .auto-scan-table{width:100%;min-width:1050px;border-collapse:collapse;font-size:11px}
+#autoScanPanel .auto-scan-table th{padding:12px 9px;background:#f7f8fa;color:#778397;font-size:9px;letter-spacing:.4px;text-align:center;white-space:normal}
+#autoScanPanel .auto-scan-table td{padding:11px 9px;border-top:1px solid #edf0f4;text-align:center;vertical-align:middle;color:#455164}
+#autoScanPanel .auto-scan-table .as-product{display:flex;align-items:center;gap:10px;text-align:left;min-width:290px;max-width:390px}
+#autoScanPanel .as-product img{width:44px;height:44px;object-fit:contain;border:1px solid #edf0f4;flex:none}
+#autoScanPanel .as-product a{font-weight:700;color:#344256;text-decoration:none;line-height:1.4}
+#autoScanPanel .as-product a:hover{color:#a36f3f;text-decoration:underline}
+#autoScanPanel .as-product small{display:block;margin-top:4px;color:#929baa}
+#autoScanPanel .as-empty{padding:28px!important;text-align:center!important;color:#8993a1}
+#autoScanPanel .auto-scan-note{font-size:11px;line-height:1.6;color:#8791a0;margin:13px 0 0}
+@media(max-width:760px){#autoScanPanel .auto-scan-input-row{flex-direction:column}#autoScanPanel .auto-scan-input-row button{width:100%}}
+@media(max-width:520px){.app-tabs{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
 </style>
 </head>
 <body>
@@ -365,7 +391,19 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  <button type="button" class="app-tab active" data-app-tab="legacy"><span class="tab-icon">▦</span><span><b>Excel Hazırlayıcı</b><small>Ürün aktarımı</small></span></button>
  <button type="button" class="app-tab" data-app-tab="opportunity"><span class="tab-icon">⌁</span><span><b>Fırsat Bulucu</b><small>Ürün ve pazar analizi</small></span></button>
  <button type="button" class="app-tab" data-app-tab="profit"><span class="tab-icon">₺</span><span><b>Kâr Analizi</b><small>Birim ekonomi</small></span></button>
+ <button type="button" class="app-tab" data-app-tab="autoscan"><span class="tab-icon">⌕</span><span><b>Otomatik Tarama</b><small>Trendyol sayfası</small></span></button>
 </nav>
+<section id="autoScanPanel" class="panel" hidden>
+ <div class="module-hero"><div class="module-eyebrow">ET · AUTOMATED DISCOVERY</div><h2>Otomatik Tarama</h2><p>Trendyol arama veya kategori bağlantısını ekle. Ürün listesini ET üzerinden almaya çalışalım; HTML veya kaynak kod kopylaman gerekmez.</p></div>
+ <div class="auto-scan-form">
+  <label for="autoScanUrl">Trendyol arama / kategori bağlantısı</label>
+  <div class="auto-scan-input-row"><input id="autoScanUrl" type="url" placeholder="https://www.trendyol.com/sr?q=Nike+ayakkabı"><button type="button" id="autoScanStart">Taramayı başlat</button></div>
+  <p class="hint">İlk deneme arama sonuçları ve kategori bağlantıları içindir. Trendyol erişimi kısıtlarsa nedenini ekranda göstereceğiz.</p>
+ </div>
+ <div class="auto-scan-summary"><b id="autoScanCount">0 ürün</b><span id="autoScanStatus">Henüz tarama yapılmadı.</span></div>
+ <div class="auto-scan-table-wrap"><table class="auto-scan-table"><thead><tr><th>ÜRÜN</th><th>FİYAT</th><th>PUAN</th><th>YORUM</th><th>SEPET · 3 GÜN</th><th>GÖRÜNTÜLEME · 24 SAAT</th><th>SEPETTE</th><th>FAVORİ</th><th>SATIŞ · 3 GÜN</th></tr></thead><tbody id="autoScanBody"><tr><td colspan="9" class="as-empty">Henüz tarama yapılmadı.</td></tr></tbody></table></div>
+ <p class="auto-scan-note">Metrikler yalnızca Trendyol yanıtında açıkça bulunan alanlardan doldurulur. Dönem bilgisi doğrulanamayan veya kaynakta bulunmayan değerler boş kalır. Bu ayrı bir deneme alanıdır; mevcut Fırsat Bulucu verilerine dokunmaz.</p>
+</section>
 <section id="profitPanel" class="panel profit-panel" hidden>
  <div class="module-hero"><div class="module-eyebrow">ET · PROFIT ANALYTICS</div><h2>Kâr Analizi</h2><p>Satış fiyatı, ürün maliyeti ve operasyonel giderleri birlikte değerlendir. Ürün başına gerçekçi kârlılık görünümünü hesapla.</p></div>
  <div class="profit-layout">
@@ -740,4 +778,5 @@ window.sortOpportunityViews=function(){
 </script>
 <script src="/opportunity.js?v=20261228-tabfix2" defer></script>
 <script src="/opportunity-modern.js?v=20261228-analysisfix3" defer></script>
+<script src="/auto-scan.js?v=20261228-mvp1" defer></script>
 </body></html>
