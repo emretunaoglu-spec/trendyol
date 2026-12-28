@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trendyol Oku v3 | ET Seller Intelligence</title>
+<style>
+:root{color-scheme:light dark}body{font:14px system-ui;margin:20px;max-width:1100px}a{color:#e87922;font-weight:700;cursor:grab}table{border-collapse:collapse;width:100%;margin-top:12px}td,th{padding:8px;border-bottom:1px solid #8884;text-align:left}textarea{width:100%;min-height:100px;margin-top:8px}small{opacity:.7}
+</style>
+</head>
+<body>
+<h2>Trendyol Oku v3</h2>
+<p><a id="oku">Trendyol Oku v3</a> <small>Bağlantıyı yer imleri çubuğuna sürükle. Ardından Trendyol arama veya ürün sayfasında tıkla.</small></p>
+<p>Tarama, yalnızca Trendyol sayfasında ekranda bulunan metinleri okur. Bulunamayan metrikleri tahmin etmez.</p>
+<table><thead><tr><th>Ürün ID</th><th>Ürün</th><th>Sepet · 3 gün</th><th>Görüntüleme · 24 saat</th><th>Satış · 3 gün</th><th>Zaman</th></tr></thead><tbody id="liste"></tbody></table>
+<h3>Son tarama raporu</h3>
+<textarea id="rapor" readonly></textarea>
+<script>
+const hedef = location.origin + location.pathname + location.search;
+function topla(hedefUrl) {
+  if (document.getElementById('tyBtn')) return;
+  const N = '(\\d[\\d.,]*\\s*(?:B|Bin|M|Mn)?\\+?)\\s*';
+  const K = {
+    sepet: '(?:son\\s*)?3\\s*günde\\s*' + N + 'kişi(?:nin)?\\s*sepet(?:e|ine)?\\s*ekledi',
+    goruntu: '(?:son\\s*)?24\\s*saatte\\s*' + N + 'kişi(?:\\s+(?:ürünü|bu\\s*ürünü))?\\s*(?:görüntüledi|inceledi)',
+    satis: '(?:son\\s*)?3\\s*günde\\s*' + N + '(?:adet|ürün)\\s*(?:ürün\\s*)?(?:satıldı|satın\\s*alındı)'
+  };
+  const veri = {}, urunler = new Set(), bagsiz = new Set(), diger = new Set();
+  const idOf = u => (String(u || '').match(/-p-(\\d+)/) || [])[1];
+  function urunBul(el) {
+    for (let n = el; n && n !== document.body; n = n.parentElement) {
+      const anchors = [...n.querySelectorAll('a[href*="-p-"]')];
+      if (n.matches && n.matches('a[href*="-p-"]')) anchors.push(n);
+      const ids = new Set(anchors.map(a => idOf(a.getAttribute('href') || a.href)).filter(Boolean));
+      if (ids.size === 1) return { id: [...ids][0], kutu: n };
+      // Birden fazla ürün varsa hemen vazgeçme; daha üstte tek bir ürün kartı bulunabilir.
+    }
+    const pageId = idOf(location.href);
+    return pageId ? { id: pageId } : null;
+  }
+  function tara() {
+    document.querySelectorAll('a[href*="-p-"]').forEach(a => { const id=idOf(a.href); if(id) urunler.add(id); });
+    document.querySelectorAll('body *').forEach(el => {
+      if (el.id === 'tyBtn') return;
+      const t = (el.textContent || '').replace(/\\s+/g, ' ').trim();
+      if (t.length > 180 || !/\\d/.test(t) || !/kişi|satıldı|satın alındı|görüntüledi|inceledi/i.test(t)) return;
+      let eslesti = false;
+      for (const k in K) {
+        const m = t.match(new RegExp(K[k], 'i'));
+        if (!m) continue;
+        if ([...el.children].some(c => new RegExp(K[k], 'i').test((c.textContent || '').replace(/\\s+/g, ' ')))) { eslesti = true; continue; }
+        eslesti = true;
+        const u = urunBul(el);
+        if (!u) { bagsiz.add(t); continue; }
+        const ad = u.kutu ? (u.kutu.querySelector('img')?.alt || u.kutu.querySelector('img')?.getAttribute('title')) : document.querySelector('h1')?.textContent;
+        veri[u.id] = { ...veri[u.id], [k]: m[1].trim() };
+        if (ad) veri[u.id].ad = ad.trim().slice(0, 80);
+      }
+      if (!eslesti && !el.children.length) diger.add(t);
+    });
+  }
+  const btn = document.createElement('button');
+  btn.id = 'tyBtn';
+  btn.textContent = 'Tarama hazırlanıyor…';
+  btn.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;padding:14px 18px;background:#f27a1a;color:#fff;border:0;border-radius:9px;font:600 14px system-ui;box-shadow:0 3px 14px #0004';
+  document.body.appendChild(btn);
+  let tur = 0, dip = 0, bitti = false;
+  const bitir = () => { clearInterval(saat); bitti = true; btn.textContent = 'Sonucu test sayfasına gönder'; };
+  const saat = setInterval(() => {
+    tara();
+    btn.textContent = 'Taranıyor: ' + Object.keys(veri).length + ' ürün';
+    scrollBy(0, innerHeight * 0.4);
+    dip = innerHeight + scrollY >= document.documentElement.scrollHeight - 5 ? dip + 1 : 0;
+    if (++tur >= 150 || dip >= 8) bitir();
+  }, 800);
+  btn.onclick = () => {
+    if (!bitti) return bitir();
+    const rapor = 'v3 | görülen ürün: ' + urunler.size + ' | verisi alınan: ' + Object.keys(veri).length +
+      ' | ürüne bağlanamayan rozet: ' + bagsiz.size + ' | tanınmayan metinler: ' + [...diger].slice(0, 12).join(' // ');
+    window.open(hedefUrl + '#ty=' + encodeURIComponent(JSON.stringify({ veri, rapor })), '_blank');
+    btn.remove();
+  };
+}
+document.getElementById('oku').href = 'javascript:' + encodeURIComponent('(' + topla.toString() + ')(' + JSON.stringify(hedef) + ')');
+function al() {
+  const depo = JSON.parse(localStorage.getItem('tyV3') || '{"veri":{},"rapor":""}');
+  if (location.hash.startsWith('#ty=')) {
+    try {
+      const g = JSON.parse(decodeURIComponent(location.hash.slice(4)));
+      for (const id in g.veri) depo.veri[id] = { ...depo.veri[id], ...g.veri[id], zaman: new Date().toLocaleString('tr-TR') };
+      depo.rapor = g.rapor || '';
+      localStorage.setItem('tyV3', JSON.stringify(depo));
+    } catch (e) { depo.rapor = 'Aktarım okunamadı: ' + e.message; }
+    history.replaceState(null, '', hedef);
+  }
+  document.getElementById('rapor').value = depo.rapor;
+  document.getElementById('liste').replaceChildren(...Object.entries(depo.veri).map(([id, v]) => {
+    const tr = document.createElement('tr');
+    for (const x of [id, v.ad, v.sepet, v.goruntu, v.satis, v.zaman]) tr.insertCell().textContent = x || '—';
+    return tr;
+  }));
+}
+addEventListener('hashchange', al);
+al();
+</script>
+</body>
+</html>
