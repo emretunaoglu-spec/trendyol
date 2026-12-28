@@ -399,11 +399,11 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
   <label for="autoScanUrl">Trendyol arama / kategori bağlantısı</label>
   <div class="auto-scan-input-row"><input id="autoScanUrl" type="url" placeholder="https://www.trendyol.com/sr?q=Nike+ayakkabı"><button type="button" id="autoScanStart">Taramayı başlat</button></div>
   <p class="hint">İlk deneme arama sonuçları ve kategori bağlantıları içindir. Trendyol erişimi kısıtlarsa nedenini ekranda göstereceğiz.</p>
-  <p class="hint"><a id="tyBookmarklet" href="#">Trendyol Oku</a> bağlantısını yer imleri çubuğuna sürükle. Trendyol arama veya ürün sayfasında tıkla; sayfada gerçekten görünen sepet, görüntülenme ve satış metinleri ürün ID’siyle bu tabloya aktarılır.</p>
+  <p class="hint">Günlük snapshot görevi bilgisayarında çalışır ve ürün geçmişini D1 veritabanına kaydeder. Kurulum adımları proje deposundaki D1_SNAPSHOT_SETUP.md dosyasında.</p>
  </div>
  <div class="auto-scan-summary"><b id="autoScanCount">0 ürün</b><span id="autoScanStatus">Henüz tarama yapılmadı.</span></div>
- <div class="auto-scan-table-wrap"><table class="auto-scan-table"><thead><tr><th>ÜRÜN</th><th>FİYAT</th><th>PUAN</th><th>YORUM</th><th>SEPET · 3 GÜN</th><th>GÖRÜNTÜLEME · 24 SAAT</th><th>SEPETTE</th><th>FAVORİ</th><th>SATIŞ · 3 GÜN</th></tr></thead><tbody id="autoScanBody"><tr><td colspan="9" class="as-empty">Henüz tarama yapılmadı.</td></tr></tbody></table></div>
- <p class="auto-scan-note">Metrikler yalnızca Trendyol yanıtında açıkça bulunan alanlardan doldurulur. Dönem bilgisi doğrulanamayan veya kaynakta bulunmayan değerler boş kalır. Bu ayrı bir deneme alanıdır; mevcut Fırsat Bulucu verilerine dokunmaz.</p>
+ <div class="auto-scan-table-wrap"><table class="auto-scan-table"><thead><tr><th>ÜRÜN</th><th>FİYAT</th><th>PUAN</th><th>YORUM</th><th>FAVORİ</th><th>FAVORİ ARTIŞI</th><th>YORUM ARTIŞI · 3 GÜN</th><th>FİYAT DEĞİŞİMİ</th></tr></thead><tbody id="autoScanBody"><tr><td colspan="8" class="as-empty">Henüz tarama yapılmadı.</td></tr></tbody></table></div>
+ <p class="auto-scan-note">Favori ve yorum değişimleri, bilgisayarındaki yerel tarama görevinin D1 veritabanına eklediği geçmiş kayıtlarından hesaplanır. İlk kayıtlar birikene kadar “Geçmiş birikiyor” gösterilir. Bunlar satış veya sepete ekleme sayısı değildir.</p>
 </section>
 <section id="profitPanel" class="panel profit-panel" hidden>
  <div class="module-hero"><div class="module-eyebrow">ET · PROFIT ANALYTICS</div><h2>Kâr Analizi</h2><p>Satış fiyatı, ürün maliyeti ve operasyonel giderleri birlikte değerlendir. Ürün başına gerçekçi kârlılık görünümünü hesapla.</p></div>
