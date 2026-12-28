@@ -111,18 +111,33 @@ function extractCardProofs(html) {
   return { byId: result, diagnostics: { htmlCards: cards.length, htmlCardsWithId: Object.keys(result).length, htmlProofItems: proofCount, htmlProofKeys: keys } };
 }
 function inspectSocialEvidence(source) {
-  const text = String(source || "");
+  const raw = String(source || "");
   const counts = {};
-  const tokens = text.match(/[A-Za-z_$][\w$.-]{2,89}/g) || [];
+  const tokens = raw.match(/[A-Za-z_$][\\w$.-]{2,89}/g) || [];
   for (const token of tokens) {
-    if (!/(?:social.?proof|basket|cart|order|favorite|favourite|bookmark|viewcount|pageview|impression)/i.test(token)) continue;
-    counts[token] = (counts[token] || 0) + 1;
+    if (/(?:social.?proof|basket|cart|order|favorite|favourite|bookmark|viewcount|pageview|impression|stamp|badge)/i.test(token)) counts[token]=(counts[token]||0)+1;
   }
-  }
-  const states = [...new Set([...text.matchAll(/(?:window\.)?([A-Za-z_$][\w$]*(?:INITIAL_STATE|APP_STATE|PAGE_STATE|INITIAL_DATA|APP_DATA)[\w$]*)/gi)].map(x => x[1]))].slice(0, 20);
+  const states = [...new Set([...raw.matchAll(/(?:window\\.)?([A-Za-z_$][\\w$]*(?:INITIAL_STATE|APP_STATE|PAGE_STATE|INITIAL_DATA|APP_DATA)[\\w$]*)/gi)].map(x=>x[1]))].slice(0,20);
+  let parsed=null;
+  try { parsed=JSON.parse(raw); } catch (_) {}
+  const paths={}, samples={};
+  const walk=(node,path,depth)=>{
+    if(!node||typeof node!=="object"||depth>18)return;
+    if(Array.isArray(node)){node.slice(0,250).forEach((v,i)=>walk(v,path+"["+i+"]",depth+1));return;}
+    for(const [key,value] of Object.entries(node)){
+      const next=path?path+"."+key:key;
+      if(/social.?proof|basket|cart|order|favorite|favourite|bookmark|viewcount|pageview|impression|stamp|badge/i.test(key)){
+        paths[next]=(paths[next]||0)+1;
+        if(samples[next]===undefined && (typeof value!=="object"||value===null)) samples[next]=String(value).slice(0,80);
+      }
+      if(value&&typeof value==="object")walk(value,next,depth+1);
+    }
+  };
+  if(parsed)walk(parsed,"",0);
   return {
-    socialKeys: Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 35).map(([key,count]) => ({ key, count })),
-    stateNames: states
+    socialKeys:Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,35).map(([key,count])=>({key,count})),
+    stateNames:states,
+    jsonPaths:Object.entries(paths).sort((a,b)=>b[1]-a[1]).slice(0,45).map(([path,count])=>({path,count,sample:samples[path]??""}))
   };
 }
 function collectProductIds(root) {
@@ -238,7 +253,7 @@ export default {
         }
         // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
-        const scanDiagnostics = { htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [] } };
+        const scanDiagnostics = { htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
           const page = await fetch(pageUrl, {
