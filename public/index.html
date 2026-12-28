@@ -399,6 +399,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
   <label for="autoScanUrl">Trendyol arama / kategori bağlantısı</label>
   <div class="auto-scan-input-row"><input id="autoScanUrl" type="url" placeholder="https://www.trendyol.com/sr?q=Nike+ayakkabı"><button type="button" id="autoScanStart">Taramayı başlat</button></div>
   <p class="hint">İlk deneme arama sonuçları ve kategori bağlantıları içindir. Trendyol erişimi kısıtlarsa nedenini ekranda göstereceğiz.</p>
+  <p class="hint"><a id="tyBookmarklet" href="#">Trendyol Oku</a> bağlantısını yer imleri çubuğuna sürükle. Trendyol arama veya ürün sayfasında tıkla; sayfada gerçekten görünen sepet, görüntülenme ve satış metinleri ürün ID’siyle bu tabloya aktarılır.</p>
  </div>
  <div class="auto-scan-summary"><b id="autoScanCount">0 ürün</b><span id="autoScanStatus">Henüz tarama yapılmadı.</span></div>
  <div class="auto-scan-table-wrap"><table class="auto-scan-table"><thead><tr><th>ÜRÜN</th><th>FİYAT</th><th>PUAN</th><th>YORUM</th><th>SEPET · 3 GÜN</th><th>GÖRÜNTÜLEME · 24 SAAT</th><th>SEPETTE</th><th>FAVORİ</th><th>SATIŞ · 3 GÜN</th></tr></thead><tbody id="autoScanBody"><tr><td colspan="9" class="as-empty">Henüz tarama yapılmadı.</td></tr></tbody></table></div>
@@ -778,5 +779,5 @@ window.sortOpportunityViews=function(){
 </script>
 <script src="/opportunity.js?v=20261228-tabfix2" defer></script>
 <script src="/opportunity-modern.js?v=20261228-analysisfix3" defer></script>
-<script src="/auto-scan.js?v=20261228-v120-social-proof-api" defer></script>
+<script src="/auto-scan.js?v=20261228-v121-dom-bookmarklet" defer></script>
 </body></html>
