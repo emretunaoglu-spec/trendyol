@@ -357,8 +357,8 @@ async function fetchProductDetailProofs(ids) {
 
 function parseFavoriteRaw(raw) {
   if (raw === null || raw === undefined || raw === "") return { raw: null, num: null };
-  const text = String(raw).trim().replace(/\\s/g, "");
-  const match = text.match(/^([0-9.,]+)(k|m|mn|bin)?\\+?$/i);
+  const text = String(raw).trim().replace(/\s/g, "");
+  const match = text.match(/^([0-9.,]+)(k|m|mn|bin)?\+?$/i);
   if (!match) return { raw: text, num: null };
   let value = match[1];
   if (value.includes(",") && value.includes(".")) value = value.lastIndexOf(",") > value.lastIndexOf(".") ? value.replace(/\\./g, "").replace(",", ".") : value.replace(/,/g, "");
@@ -385,7 +385,7 @@ function snapshotMetrics(rows) {
       .sort((a,b) => Math.abs(a.age-72*3600000)-Math.abs(b.age-72*3600000));
     const threeDay = candidates[0]?.r || null;
     const favDelta = previous && current.favorite_num !== null && previous.favorite_num !== null ? current.favorite_num - previous.favorite_num : null;
-    const roundedRaw = /(?:k|m|mn|bin)\\+?$/i.test(String(current.favorite_raw || "")) || /(?:k|m|mn|bin)\\+?$/i.test(String(previous?.favorite_raw || ""));
+    const roundedRaw = /(?:k|m|mn|bin)\+?$/i.test(String(current.favorite_raw || "")) || /(?:k|m|mn|bin)\+?$/i.test(String(previous?.favorite_raw || ""));
     const reviewDelta = threeDay && current.review_count !== null && threeDay.review_count !== null ? current.review_count - threeDay.review_count : null;
     const priceDelta = previous && current.price_num !== null && previous.price_num !== null ? current.price_num - previous.price_num : null;
     result[id] = {
@@ -449,7 +449,7 @@ export default {
         const statements = [];
         for (const p of products) {
           const id = String(p.product_id ?? p.id ?? "").trim();
-          if (!/^\\d{6,}$/.test(id)) continue;
+          if (!/^\d{6,}$/.test(id)) continue;
           const favorite = parseFavoriteRaw(p.favorite_raw ?? p.favorite_count ?? null);
           const review = p.review_count === null || p.review_count === undefined || p.review_count === "" ? null : Number(p.review_count);
           const price = p.price_num === null || p.price_num === undefined || p.price_num === "" ? null : Number(p.price_num);
