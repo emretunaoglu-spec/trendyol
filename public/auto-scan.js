@@ -34,8 +34,8 @@ function getProducts(root){
 }
 function proofValue(proofs,kind){
  const normalize=s=>String(s??'').toLowerCase().replace(/[^a-z0-9]/g,'');
- const has3d=label=>/(?:3\\s*g[uü]n|son\\s*3\\s*g[uü]n|last\\s*3\\s*days)/i.test(String(label??''));
- const has24h=label=>/(?:24\\s*saat|son\\s*24\\s*saat|24\\s*hours)/i.test(String(label??''));
+ const has3d=label=>/(?:3\s*g[uü]n|son\s*3\s*g[uü]n|last\s*3\s*days)/i.test(String(label??''));
+ const has24h=label=>/(?:24\s*saat|son\s*24\s*saat|24\s*hours)/i.test(String(label??''));
  const matches={
   favorite:key=>/^(?:favoritecount|favouritecount|bookmarkcount)$/.test(key),
   cart3:key=>/^(?:basketcountl3d|basketcount3d|addtobasketl3d|cartcountl3d|addtocartl3d)$/.test(key),
