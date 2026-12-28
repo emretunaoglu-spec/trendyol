@@ -50,12 +50,12 @@ async function scan(){
   const endpoint='/_api/trendyol-search?'+(category?'category='+encodeURIComponent(category):'q='+encodeURIComponent(q));
   const response=await fetch(endpoint,{credentials:'same-origin',headers:{Accept:'application/json'}});
   const rawBody=await response.text();let data;try{data=JSON.parse(rawBody)}catch{throw new Error('Sunucu geçerli JSON yanıtı döndürmedi (HTTP '+response.status+').')}
-  if(!response.ok)throw new Error(data.error||data.detail||'Trendyol erişimi başarısız (HTTP '+response.status+').');
+  if(!response.ok){const diagnostic=['HTTP '+response.status,data.error||data.detail||'Trendyol erişimi başarısız',data.upstreamStatus?'Trendyol yanıt kodu: '+data.upstreamStatus:'',data.contentType?'Yanıt türü: '+data.contentType:'',data.preview?'Yanıt önizlemesi: '+data.preview:''].filter(Boolean).join(' · ');throw new Error(diagnostic);}
   const items=getProducts(data);if(!items.length)throw new Error('Yanıt geldi ancak ürün listesi tanınamadı. Kaynak yanıtın yapısını incelememiz gerekiyor.');
   render(items);
   const available=items.reduce((n,p)=>n+p.proofs.length,0);
   status.textContent=items.length+' ürün bulundu. '+available+' sosyal sinyal kaydı okundu. Kaynakta olmayan metrikler boş bırakıldı.';
- }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nTrendyol bu isteği engelliyor veya farklı bir yanıt döndürüyor olabilir.'}
+ }catch(e){status.textContent='Tarama tamamlanamadı: '+(e.message||e)+'\nBu ayrıntı, sorunun Trendyol erişiminden mi yoksa yanıt biçiminden mi kaynaklandığını belirlememize yardımcı olacak.'}
  finally{btn.disabled=false}
 }
 function init(){if(!$('autoScanStart'))return;$('autoScanStart').addEventListener('click',scan);$('autoScanUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();scan()}})}
