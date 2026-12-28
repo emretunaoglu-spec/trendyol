@@ -195,7 +195,7 @@ function collectProductIds(root) {
 }
 function extractDetailProofs(root) {
   const out = [], seen = new Set();
-  const wanted = /basketcount|favoritecount|favouritecount|bookmarkcount|ordercountl3d|pageviewcount|viewcountlabel|viewcount|impressioncount/i;
+  const wanted = /basketcount|favoritecount|favouritecount|bookmarkcount|ordercount|salescount|soldcount|pageviewcount|viewcount|impressioncount/i;
   const flatten = (node, prefix) => {
     if (node === null || node === undefined) return;
     if (typeof node !== 'object') { if (wanted.test(prefix)) out.push({key:prefix,value:String(node),description:String(node)}); return; }
@@ -357,7 +357,7 @@ export default {
         }
         // Enrich search results with public social-proof labels and expose safe diagnostics.
         let enrichedBody = body;
-        const scanDiagnostics = { buildVersion: "v1.0.5-favonly", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
+        const scanDiagnostics = { buildVersion: "v1.0.6-proof-keys", htmlFetch: "not_attempted", htmlCards: 0, htmlCardsWithId: 0, htmlProofItems: 0, htmlProofKeys: {}, htmlHttpStatus: null, htmlContentType: "", htmlSocialEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] }, searchJsonEvidence: { socialKeys: [], stateNames: [], jsonPaths: [] } };
         try {
           const pageUrl = category ? "https://www.trendyol.com/" + category : "https://www.trendyol.com/sr?q=" + encodeURIComponent(q);
           const page = await fetch(pageUrl, {
