@@ -714,7 +714,7 @@ export default {
           const parsed = JSON.parse(body);
           const snapshotCapture = { saved: 0, reason: "Tarayıcıdan doğrulanmış ürün verisi bekleniyor" };
           parsed.scanDiagnostics = {
-            buildVersion: "v1.3.4-browser-snapshot-capture",
+            buildVersion: "v1.3.5-browser-snapshot-regex-fix",
             detailFetch: "disabled",
             socialProofApi: "disabled",
             htmlFetch: "disabled",
