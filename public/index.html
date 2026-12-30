@@ -355,7 +355,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
 
  
 /* Isolated automatic scan workspace */
-.app-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.app-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 #autoScanPanel .auto-scan-form{padding:18px;border:1px solid #e9edf2;background:#fbfcfd}
 #autoScanPanel .auto-scan-form>label{display:block;margin-bottom:8px;font-size:12px;font-weight:700;color:#465368}
 #autoScanPanel .auto-scan-input-row{display:flex;gap:9px}
@@ -392,6 +392,7 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  <button type="button" class="app-tab" data-app-tab="opportunity"><span class="tab-icon">⌁</span><span><b>Fırsat Bulucu</b><small>Ürün ve pazar analizi</small></span></button>
  <button type="button" class="app-tab" data-app-tab="profit"><span class="tab-icon">₺</span><span><b>Kâr Analizi</b><small>Birim ekonomi</small></span></button>
  <button type="button" class="app-tab" data-app-tab="autoscan"><span class="tab-icon">⌕</span><span><b>Otomatik Tarama</b><small>Trendyol sayfası</small></span></button>
+ <button type="button" class="app-tab" data-app-tab="kesinti"><span class="tab-icon">₺</span><span><b>Kesinti Dedektifi</b><small>Komisyon ve kargo kontrolü</small></span></button>
 </nav>
 <section id="autoScanPanel" class="panel" hidden>
  <div class="module-hero"><div class="module-eyebrow">ET · AUTOMATED DISCOVERY</div><h2>Otomatik Tarama</h2><p>Trendyol arama veya kategori bağlantısını ekle. Ürün listesini ET üzerinden almaya çalışalım; HTML veya kaynak kod kopylaman gerekmez.</p></div>
@@ -404,6 +405,10 @@ main.wrap>.panel:not(#profitPanel):not(#opportunityPanel){padding:23px 25px!impo
  <div class="auto-scan-summary"><b id="autoScanCount">0 ürün</b><span id="autoScanStatus">Henüz tarama yapılmadı.</span></div>
  <div class="auto-scan-table-wrap"><table class="auto-scan-table"><thead><tr><th>ÜRÜN</th><th>FİYAT</th><th>PUAN</th><th>YORUM</th><th>FAVORİ</th><th>FAVORİ ARTIŞI</th><th>YORUM ARTIŞI · 3 GÜN</th><th>FİYAT DEĞİŞİMİ</th></tr></thead><tbody id="autoScanBody"><tr><td colspan="8" class="as-empty">Henüz tarama yapılmadı.</td></tr></tbody></table></div>
  <p class="auto-scan-note">Favori ve yorum değişimleri, bilgisayarındaki yerel tarama görevinin D1 veritabanına eklediği geçmiş kayıtlarından hesaplanır. İlk kayıtlar birikene kadar “Geçmiş birikiyor” gösterilir. Bunlar satış veya sepete ekleme sayısı değildir.</p>
+</section>
+<section id="kesintiPanel" class="panel" hidden style="padding:12px">
+ <div class="module-hero" style="padding:8px 10px 12px"><div class="module-eyebrow">ET · SELLER AUDIT</div><h2>Kesinti Dedektifi</h2><p>Hakediş, kargo faturası ve ürün tablosunu karşılaştırarak şüpheli komisyon ve kargo kesintilerini bul.</p></div>
+ <iframe src="/kesinti-dedektifi.html" title="Kesinti Dedektifi" loading="lazy" style="display:block;width:100%;height:1120px;border:0;border-radius:10px;background:#f3f5f4"></iframe>
 </section>
 <section id="profitPanel" class="panel profit-panel" hidden>
  <div class="module-hero"><div class="module-eyebrow">ET · PROFIT ANALYTICS</div><h2>Kâr Analizi</h2><p>Satış fiyatı, ürün maliyeti ve operasyonel giderleri birlikte değerlendir. Ürün başına gerçekçi kârlılık görünümünü hesapla.</p></div>
