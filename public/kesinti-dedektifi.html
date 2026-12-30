@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kesinti Dedektifi</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+:root{color-scheme:light;--bg:#f3f5f4;--card:#fff;--ink:#17231f;--line:#cbd5d0;--acc:#0b6b50;--bad:#a82c1f}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;padding:20px;max-width:1000px;margin:auto}
+h1{font-size:23px;margin:0 0 5px}p{margin:6px 0 12px;color:#65736c}section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+h2{font-size:15px;margin:0 0 9px}.map{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+label{display:grid;gap:4px;font-size:12px}select,textarea,input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px;max-width:100%}
+textarea{width:220px;height:120px}button{cursor:pointer;border-color:var(--acc);color:var(--acc);font-weight:650;margin:3px 6px 3px 0}
+#total{font-size:27px;color:var(--bad);font-variant-numeric:tabular-nums}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:7px;text-align:left}
+.notice{font-size:12px;color:#65736c}
+</style></head><body>
+<h1>Kesinti Dedektifi</h1><p>Hakediş, kargo ve ürün tablolarını tarayıcınızda karşılaştırır. Dosyalar hiçbir yere gönderilmez.</p>
+<div id="inputs"></div>
+<section><h2>Kargo fiyat tablosu</h2><p>Her satıra desi;ücret yazın. Örnek fiyatları kendi anlaşmalı tarifenizle değiştirin.</p>
+<textarea id="prices">1;60
+2;70
+3;80
+5;100</textarea>
+<label>Tolerans (TL)<input id="tol" type="number" value="1" step="0.5"></label></section>
+<button id="run">Kontrol et</button><button id="save" disabled>İtiraz listesini indir</button>
+<section aria-live="polite"><div id="total">0,00 TL</div><div id="info">Dosyaları seçip “Kontrol et” düğmesine basın.</div><div class="wrap"><table id="out"></table></div></section>
+<script>
+const FILES={
+ sales:['1. Hakediş raporu',{order:['sipariş no','sipariş numarası'],barcode:['barkod'],type:['işlem tipi','işlem türü'],qty:['adet','miktar'],amount:['satış tutarı','tutar'],comm:['komisyon tutarı','komisyon']}],
+ cargo:['2. Kargo faturası detayı',{order:['sipariş no','sipariş numarası'],fee:['kargo','tutar'],desi:['desi']}],
+ prod:['3. Ürün tablonuz',{barcode:['barkod'],rate:['komisyon'],desi:['desi']}],
+ ret:['4. Teslim alınan iadeler (isteğe bağlı)',{order:['sipariş'],barcode:['barkod']}]
+};
+const NAMES={order:'Sipariş no',barcode:'Barkod',type:'İşlem tipi',qty:'Adet',amount:'Satış tutarı',comm:'Komisyon tutarı',fee:'Kargo bedeli',desi:'Desi',rate:'Komisyon %'};
+const data={},$=s=>document.querySelector(s),low=s=>String(s??'').toLocaleLowerCase('tr').trim(),key=s=>String(s??'').trim();
+let result=[];
+function num(v){if(typeof v==='number')return v;let s=String(v??'').replace(/[^\d,.-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0}
+const tl=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})+' TL';
+for(const [id,entry] of Object.entries(FILES)){
+ const title=entry[0],fields=entry[1],box=document.createElement('section');
+ box.innerHTML='<h2>'+title+'</h2><input type="file" accept=".xlsx,.xls,.csv" aria-label="'+title+'"><div class="map"></div>';
+ $('#inputs').append(box);
+ box.querySelector('input').onchange=async e=>{
+  delete data[id];const map=box.querySelector('.map');map.textContent='';const file=e.target.files[0];if(!file)return;
+  try{const wb=XLSX.read(await file.arrayBuffer()),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!rows.length)throw new Error('boş dosya');
+   const heads=Object.keys(rows[0]);data[id]={rows:rows,map:{}};
+   for(const [f,words] of Object.entries(fields)){const label=document.createElement('label'),sel=document.createElement('select');label.append(NAMES[f],sel);sel.add(new Option('Seçilmedi',''));heads.forEach(h=>sel.add(new Option(h,h)));for(const w of words){const hit=heads.find(h=>low(h).includes(w));if(hit){sel.value=hit;break}}data[id].map[f]=sel;map.append(label)}
+  }catch(err){map.textContent='Dosya okunamadı. Excel veya CSV seçin ('+err.message+').'}
+ };
+}
+function read(id,required){const d=data[id];if(!d)return null;const missing=required.filter(f=>!d.map[f].value);if(missing.length)throw new Error(FILES[id][0]+': şu sütunları seçin: '+missing.map(f=>NAMES[f]).join(', '));return d.rows.map(r=>Object.fromEntries(Object.entries(d.map).map(([f,s])=>[f,s.value?r[s.value]:''])))}
+function check(){
+ const sales=read('sales',['order','barcode','amount','comm']),prodRows=read('prod',['barcode','rate','desi']);if(!sales||!prodRows)throw new Error('Hakediş raporu ve ürün tablosu gerekli.');
+ const cargo=read('cargo',['order','fee']),returns=read('ret',['order','barcode']),tol=num($('#tol').value),prods=new Map(prodRows.map(p=>[key(p.barcode),p]));
+ const prices=$('#prices').value.split('\n').map(l=>l.split(';').map(num)).filter(p=>p[0]&&p[1]).sort((a,b)=>a[0]-b[0]);
+ const got=returns&&new Set(returns.map(r=>key(r.order)+'|'+key(r.barcode))),lines=new Map(),orders=new Map(),returned=new Set(),out=[];let skipped=0;
+ const add=(order,barcode,issue,expected,actual,diff)=>out.push({'Sipariş no':order,'Barkod':barcode,'Sorun':issue,'Beklenen':expected,'Kesilen':actual,'Fark TL':Math.round(diff*100)/100});
+ for(const r of sales){const order=key(r.order),barcode=key(r.barcode),k=order+'|'+barcode,type=low(r.type),isReturn=type.includes('iade')||num(r.amount)<0;
+  if(isReturn){returned.add(order);if(got&&!got.has(k)){got.add(k);add(order,barcode,'İade görünüyor, ürün teslim alınmamış','Ürün teslimi','İade',Math.abs(num(r.amount)))}continue}
+  if(type&&!type.includes('sat'))continue;const l=lines.get(k)||{order:order,barcode:barcode,qty:0,amount:0,comm:0};l.qty+=num(r.qty)||1;l.amount+=num(r.amount);l.comm+=Math.abs(num(r.comm));lines.set(k,l);
+ }
+ for(const l of lines.values()){const p=prods.get(l.barcode),o=orders.get(l.order)||{desi:0,known:true,codes:[]};orders.set(l.order,o);o.codes.push(l.barcode);
+  if(!p||!num(p.desi))o.known=false;else o.desi+=num(p.desi)*l.qty;if(!p||!num(p.rate)){skipped++;continue}
+  const expected=l.amount*num(p.rate)/100;if(l.comm-expected>tol)add(l.order,l.barcode,'Fazla komisyon',tl(expected),tl(l.comm),l.comm-expected);
+ }
+ if(cargo){const sums=new Map();for(const c of cargo){const s=sums.get(key(c.order))||{fee:0,desi:0};s.fee+=Math.abs(num(c.fee));s.desi+=num(c.desi);sums.set(key(c.order),s)}
+  for(const [order,s] of sums){const o=orders.get(order),price=o&&o.known&&prices.find(p=>p[0]>=Math.ceil(o.desi));if(!price){skipped++;continue}if(s.fee-price[1]>tol){const note=returned.has(order)?' (iadeli sipariş, kontrol edin)':'';add(order,o.codes.join(', '),'Fazla kargo / desi'+note,o.desi+' desi, '+tl(price[1]),(s.desi||'?')+' desi, '+tl(s.fee),s.fee-price[1])}}
+ }
+ return {out:out.sort((a,b)=>b['Fark TL']-a['Fark TL']),skipped:skipped,count:lines.size};
+}
+$('#run').onclick=()=>{const table=$('#out');table.textContent='';result=[];$('#save').disabled=true;$('#total').textContent=tl(0);
+ try{const r=check();result=r.out;$('#total').textContent=tl(r.out.reduce((t,x)=>t+x['Fark TL'],0));$('#info').textContent=r.count+' satış satırı incelendi, '+r.out.length+' şüpheli kayıt bulundu, '+r.skipped+' kontrol eksik bilgi yüzünden atlandı.';
+  if(!r.out.length)return;const head=table.insertRow();Object.keys(r.out[0]).forEach(h=>head.append(Object.assign(document.createElement('th'),{textContent:h})));r.out.forEach(x=>{const tr=table.insertRow();Object.values(x).forEach(v=>tr.insertCell().textContent=v)});$('#save').disabled=false;
+ }catch(err){$('#info').textContent=err.message}
+};
+$('#save').onclick=()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(result),'İtiraz');XLSX.writeFile(wb,'itiraz-listesi.xlsx')};
+</script></body></html>
